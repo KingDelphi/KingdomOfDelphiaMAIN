@@ -53,7 +53,7 @@ public class SavedCharacterPreview
         if (string.IsNullOrEmpty(heroName)) return preview;
 
         LoadSavedEquipment(preview, heroName, accountName, cleanServerName);
-        ComputeStats(preview, heroName);
+        ComputeStats(preview, heroName, accountName, cleanServerName);
         return preview;
     }
 
@@ -152,15 +152,15 @@ public class SavedCharacterPreview
         return prefab != null ? prefab.GetComponent<Player>() : null;
     }
 
-    private static void ComputeStats(SavedCharacterPreview preview, string heroName)
+    private static void ComputeStats(SavedCharacterPreview preview, string heroName, string accountName, string cleanServerName)
     {
         Player basePlayer = FindPrefabPlayer(heroName);
         if (basePlayer == null) return; // sin prefab no hay stats base
 
         preview.hasStats = true;
 
-        // El nivel no se guarda en ningún ISaveable actual, así que se toma del prefab de ese personaje
-        preview.level = basePlayer.level;
+        // Nivel guardado de ese héroe (1 si nunca se ha jugado)
+        preview.level = HeroProgress.GetSavedLevel(accountName, cleanServerName, heroName);
 
         preview.hp = basePlayer.initialHp;
         preview.mana = basePlayer.initialMana;

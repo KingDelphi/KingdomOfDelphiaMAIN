@@ -58,6 +58,10 @@ public class LaMomiaVerdulera : MonoBehaviour
     private int currentLevel = 1;
     private int currentExperience = 0;
 
+    // Guardado de nivel y XP (ver HeroProgress.cs)
+    private HeroProgress progress;
+    private bool progressResolved;
+
     public int GetLevel()
     {
         return currentLevel;
@@ -70,17 +74,19 @@ public class LaMomiaVerdulera : MonoBehaviour
 
     private void Start()
     {
-        player = FindObjectOfType<Player>(); // Busca el objeto con el script "Player"
+        player = GetComponent<Player>(); // El Player de ESTE personaje (no el primero de la escena)
+        if (player == null)
+        {
+            Debug.LogError(characterName + ": falta el componente Player en este GameObject.");
+            return;
+        }
+
+        // Primero se recupera lo guardado y después se escucha la XP nueva
+        LoadProgress();
         UpdateLevel();
 
         // Suscribirse al evento OnAddExperience del script Player
-        if (player != null)
-        {
-            player.OnAddExperience += AddExperience;
-        }
-        
-        // Inicializar el personaje en el nivel 1
-        currentLevel = 1;
+        player.OnAddExperience += AddExperience;
 
         // Desbloquear el siguiente personaje si ya se alcanzó el nivel requerido
         if (currentLevel >= unlockNextCharacterLevel && nextCharacter != null)
@@ -91,6 +97,8 @@ public class LaMomiaVerdulera : MonoBehaviour
 
     private void Update()
     {
+        if (!progressResolved) LoadProgress();
+
         // Obtener la experiencia actual del script "Player" y hacer lo que sea necesario con ella
         if (player != null)
         {
@@ -269,8 +277,38 @@ private void IncreaseStats<T>(ref T playerStat, StatIncreaseSettings<T> settings
     public void AddExperience(int experience)
     {
         Debug.Log("AddExperience succesfully called.");
+        LoadProgress(); // por si todavía no se había cargado
         currentExperience += experience;
-        CheckLevelUp();
+
+        try
+        {
+            CheckLevelUp();
+        }
+        finally
+        {
+            // Se guarda en cada cambio de XP (también al morir), aunque fallara un efecto visual
+            SaveProgress();
+        }
+    }
+
+    private void LoadProgress()
+    {
+        if (progressResolved || player == null) return;
+
+        progressResolved = HeroProgress.TryLoad(player, ref currentLevel, ref currentExperience, out progress);
+        if (progressResolved) UpdateLevel();
+    }
+
+    private void SaveProgress()
+    {
+        if (progress != null) progress.Save(currentLevel, currentExperience);
+    }
+
+    private void OnDestroy()
+    {
+        // Un héroe ya destruido no debe recibir XP ni sobrescribir el guardado
+        if (!ReferenceEquals(player, null)) player.OnAddExperience -= AddExperience;
+        progress = null;
     }
 
     private void CheckLevelUp()
