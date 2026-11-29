@@ -62,7 +62,7 @@ public class TresDeseos : MonoBehaviour
         1423500, 1522600, 1626200, 1734400, 1847300, 1965000, 2087600, 2215200, 2347900, 2485800, 2629000, 2777600, 2931700, 3091400, 3256800,
         3428000, 3605100, 3788200, 3977400, 4172800, 4374500, 4582600, 4797200, 5018400, 5246300, 5481000, 5722600, 5971200, 6226900, 6489800,
         6760000, 7037600, 7322700, 7615400, 7915800, 8224000, 8540100, 8864200, 9196400, 9536800, 9885500, 10242600, 10608200, 10982400, 11365300,
-        11757000, 1217600, 12567200, 12985900, 13413800, 13851000, 14297600, 14753700, 15219400
+        11757000, 12157600, 12567200, 12985900, 13413800, 13851000, 14297600, 14753700, 15219400
     };
 
     private int currentLevel = 1;
@@ -97,12 +97,9 @@ public class TresDeseos : MonoBehaviour
 
         // Suscribirse al evento OnAddExperience del script Player
         player.OnAddExperience += AddExperience;
+        player.OnDeathPenalty += HandleDeathPenalty;
 
-        // Desbloquear el siguiente personaje si ya se alcanzó el nivel requerido
-        if (currentLevel >= unlockNextCharacterLevel && nextCharacter != null)
-        {
-            nextCharacter.SetActive(true);
-        }
+        CheckUnlock();
     }
 
     private void Update()
@@ -307,11 +304,7 @@ public class TresDeseos : MonoBehaviour
             player.Heal(0);     // refresca la barra de vida
             player.HealMana(0); // refresca la barra de maná
 
-            // Desbloquear el siguiente personaje si se alcanzó el nivel requerido
-            if (currentLevel >= unlockNextCharacterLevel && nextCharacter != null)
-            {
-                nextCharacter.SetActive(true);
-            }
+            CheckUnlock();
 
             // Calcular la posición vertical del texto de nivel por encima del personaje
             Vector3 characterHeight = player.transform.localScale;
@@ -354,6 +347,61 @@ public class TresDeseos : MonoBehaviour
         }
     }
 
+    // Un desbloqueo es un logro: cuenta el nivel MÁS ALTO alcanzado, no el actual
+    private void CheckUnlock()
+    {
+        int highestLevel = progress != null ? Mathf.Max(progress.HighestLevel, currentLevel) : currentLevel;
+
+        if (highestLevel >= unlockNextCharacterLevel && nextCharacter != null)
+        {
+            nextCharacter.SetActive(true);
+        }
+    }
+
+    private void HandleDeathPenalty()
+    {
+        if (!player.HasStateAuthority) return; // solo el dueño del héroe aplica su penalización
+        LoadProgress(); // por si todavía no se había cargado
+
+        int levelBefore = currentLevel;
+        int lost = HeroDeathPenalty.Apply(experienceRequiredPerLevel, maxLevel, ref currentLevel, ref currentExperience);
+        player.LoseExperience(lost);
+
+        // Primero se guarda y después van los efectos. true = aquí sí se permite bajar de nivel
+        if (progress != null) progress.Save(currentLevel, currentExperience, true);
+
+        Debug.Log("MUERTE: " + characterName + " perdió " + lost + " XP | nivel " + levelBefore + " -> " + currentLevel +
+                  " | XP del nivel " + currentExperience);
+
+        if (currentLevel < levelBefore)
+        {
+            UpdateLevel();
+            ApplyLevelStats();
+            player.currentHealth = Mathf.Min(player.currentHealth, player.hp);
+            player.currentMana = Mathf.Min(player.currentMana, player.mana);
+            player.Heal(0);
+            player.HealMana(0);
+            ShowLevelDownText();
+        }
+    }
+
+    private void ShowLevelDownText()
+    {
+        if (lvlTextPrefab == null) return;
+
+        Vector3 textPosition = player.transform.position + Vector3.up * player.transform.localScale.y + new Vector3(0f, 2.5f, 0f);
+        GameObject textObject = Instantiate(lvlTextPrefab, textPosition, Quaternion.identity);
+
+        TextMeshPro text = textObject.GetComponent<TextMeshPro>();
+        if (text != null)
+        {
+            text.color = Color.red;
+            text.text = "¡" + characterName + " ha bajado al nivel " + currentLevel + "!";
+        }
+
+        StartCoroutine(MoveLvlText(textObject, textPosition + Vector3.up));
+    }
+
     private void LoadProgress()
     {
         if (progressResolved || player == null) return;
@@ -372,6 +420,8 @@ public class TresDeseos : MonoBehaviour
             player.currentMana = player.mana;
             player.Heal(0);
             player.HealMana(0);
+
+            CheckUnlock();
         }
     }
 
@@ -388,7 +438,11 @@ public class TresDeseos : MonoBehaviour
     private void OnDestroy()
     {
         // Un héroe ya destruido no debe recibir XP ni sobrescribir el guardado
-        if (!ReferenceEquals(player, null)) player.OnAddExperience -= AddExperience;
+        if (!ReferenceEquals(player, null))
+        {
+            player.OnAddExperience -= AddExperience;
+            player.OnDeathPenalty -= HandleDeathPenalty;
+        }
         progress = null;
     }
 

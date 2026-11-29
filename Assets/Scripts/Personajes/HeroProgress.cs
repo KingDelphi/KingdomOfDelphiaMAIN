@@ -17,14 +17,18 @@ public class HeroProgress
     {
         public int version;
         public int level;
-        public int levelExperience; // XP dentro del nivel (negativa = deuda por muerte)
+        public int levelExperience; // XP dentro del nivel
         public int totalExperience; // Player.experience
+        public int highestLevel;    // nivel más alto alcanzado (para desbloqueos permanentes)
     }
 
     private const int Version = 1;
 
     private readonly string key;
     private readonly Player player;
+
+    /// <summary>Nivel más alto que ha tenido este héroe. No baja al morir.</summary>
+    public int HighestLevel { get; private set; }
 
     private HeroProgress(string key, Player player)
     {
@@ -78,32 +82,38 @@ public class HeroProgress
         // Se asigna directo: NO se repiten subidas de nivel, partículas ni tiradas de stats.
         // Se suma lo que ya hubiera en memoria (normalmente 0).
         level = Mathf.Max(level, data.level);
-        levelExperience += data.levelExperience;
+        // Los guardados anteriores podían tener XP negativa (deuda por muerte): se perdona
+        levelExperience += Mathf.Max(0, data.levelExperience);
         player.experience += data.totalExperience;
 
         progress = new HeroProgress(key, player);
+        progress.HighestLevel = Mathf.Max(data.highestLevel, data.level);
         Debug.Log($"HeroProgress CARGADO: {key} | nivel {level} | XP del nivel {levelExperience} | XP total {player.experience}");
         return true;
     }
 
-    public void Save(int level, int levelExperience)
+    public void Save(int level, int levelExperience, bool allowLevelDown = false)
     {
         if (player == null) return;
 
-        // Seguro: en el juego nunca se baja de nivel, así que no se pisa un nivel mayor
+        // Seguro: solo la muerte puede bajar de nivel. Cualquier otro guardado no pisa un nivel mayor
         Data previous = Read(key);
-        if (previous != null && previous.level > level)
+        if (!allowLevelDown && previous != null && previous.level > level)
         {
             Debug.LogWarning($"HeroProgress: se ignoró un guardado con nivel {level}; ya existe nivel {previous.level} en {key}");
             return;
         }
+
+        HighestLevel = Mathf.Max(HighestLevel, level);
+        if (previous != null) HighestLevel = Mathf.Max(HighestLevel, previous.level, previous.highestLevel);
 
         var data = new Data
         {
             version = Version,
             level = level,
             levelExperience = levelExperience,
-            totalExperience = player.experience
+            totalExperience = player.experience,
+            highestLevel = HighestLevel
         };
 
         PlayerPrefs.SetString(key, JsonUtility.ToJson(data));

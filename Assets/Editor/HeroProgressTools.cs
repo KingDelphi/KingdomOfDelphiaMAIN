@@ -11,6 +11,13 @@ public static class HeroProgressTools
         if (player != null) player.ReceiveExp(100); // mismo camino que al matar un monstruo
     }
 
+    [MenuItem("Tools/Delphia/Prueba/Aplicar penalizacion de muerte (sin morir)")]
+    private static void Penalizar()
+    {
+        Player player = HeroeActivo();
+        if (player != null) player.ApplyDeathPenalty(); // misma XP que al morir; no toca vida ni inventario
+    }
+
     [MenuItem("Tools/Delphia/Prueba/Ver progreso guardado")]
     private static void Ver()
     {

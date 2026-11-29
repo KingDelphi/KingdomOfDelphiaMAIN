@@ -68,6 +68,7 @@ public class Player : NetworkBehaviour
     public PlayerInventory inventory;
 
     public event Action<int> OnAddExperience;
+    public event Action OnDeathPenalty; // cada héroe calcula su penalización con su propia tabla
 
     public GearItemManager gearItemManager;
 
@@ -365,7 +366,7 @@ public class Player : NetworkBehaviour
         col.enabled = false;
     }
 
-    PenalizeExp(0.10f);
+    ApplyDeathPenalty();
 
     // 🌫️ Activar Nube de Muerte
     DeathFogEffect deathFog = FindObjectOfType<DeathFogEffect>();
@@ -391,13 +392,15 @@ public class Player : NetworkBehaviour
         Debug.Log("El personaje ha recibido " + expAmount + " puntos de experiencia. Total de experiencia: " + experience);
     }
 
-    public void PenalizeExp(float percentage)
+    public void ApplyDeathPenalty()
     {
-        int expLost = Mathf.FloorToInt(experience * percentage);
-        experience = Mathf.Max(0, experience - expLost); // Evita números negativos
-        OnAddExperience?.Invoke(-expLost);
+        OnDeathPenalty?.Invoke();
+    }
 
-        Debug.Log($"El personaje ha perdido {expLost} puntos de experiencia. Experiencia previa: {experience + expLost}, Experiencia actual: {experience}");
+    /// <summary>Resta XP total. La llama el héroe después de calcular la penalización.</summary>
+    public void LoseExperience(int amount)
+    {
+        experience = Mathf.Max(0, experience - amount); // Evita números negativos
     }
 
     public int GetExperience()
