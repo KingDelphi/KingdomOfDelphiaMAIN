@@ -556,7 +556,20 @@ public class GearItem
 {
     // NO cambiar el orden de estos enums: los guardados y prefabs guardan el número.
     public enum Rarity { Gold, Common, Uncommon, SemiRare, Rare, SuperRare, UltraRare, Hero, Epic, Mythological, Legendary, Dreamer }
-    public enum ItemType { Helmet, Armor, Legs, Boots, Weapon, Shield, Ring, Amulet, Holder, Consumable }
+        // Unity guarda el NÚMERO. No cambiar los números; un tipo nuevo va al final con un número nuevo.
+    public enum ItemType
+    {
+        Weapon = 0,
+        Shield = 1,
+        Helmet = 2,
+        Armor = 3,
+        Legs = 4,
+        Boots = 5,
+        Ring = 6,
+        Amulet = 7,
+        Holder = 8,
+        Consumable = 9
+    }
 
     public int quantity;
     public string itemName;
