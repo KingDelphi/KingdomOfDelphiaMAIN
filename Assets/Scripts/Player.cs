@@ -59,6 +59,9 @@ public class Player : NetworkBehaviour
     public int manaRegen;
     public float effectDuration;
 
+    // Stats ganadas por nivel (las calcula HeroGrowth). Total = base + nivel + equipo
+    private HeroStatBonus levelBonus;
+
     // Gear del jugador
     public PlayerGear gear;
 
@@ -464,6 +467,7 @@ public class Player : NetworkBehaviour
     private void CalculatePlayerStats()
     {
         ResetPlayerStats();
+        AddLevelStats();
 
         AddGearStats(gear.holder);
         AddGearStats(gear.helmet);
@@ -474,6 +478,31 @@ public class Player : NetworkBehaviour
         AddGearStats(gear.shield);
         AddGearStats(gear.ring);
         AddGearStats(gear.amulet);
+    }
+
+    public void SetLevelBonus(HeroStatBonus bonus)
+    {
+        levelBonus = bonus;
+        if (gear == null) gear = new PlayerGear();
+        CalculatePlayerStats();
+    }
+
+    private void AddLevelStats()
+    {
+        if (levelBonus == null) return;
+
+        hp += levelBonus.hp;
+        mana += levelBonus.mana;
+        movementSpeed += levelBonus.movementSpeed;
+        criticalChance += levelBonus.criticalChance;
+        criticalBonus += levelBonus.criticalBonus;
+        physicalAttack += levelBonus.physicalAttack;
+        demonAttack += levelBonus.demonAttack;
+        hollyAttack += levelBonus.hollyAttack;
+        physicalDefense += levelBonus.physicalDefense;
+        demonDefense += levelBonus.demonDefense;
+        hollyDefense += levelBonus.hollyDefense;
+        weight += levelBonus.weight;
     }
 
     private void ResetPlayerStats()

@@ -29,6 +29,16 @@ public static class HeroProgressTools
         Debug.LogWarning("Progreso borrado: " + key + ". Sal de Play AHORA, sin ganar XP ni morir.");
     }
 
+    [MenuItem("Tools/Delphia/Prueba/Ver stats del heroe activo")]
+    private static void VerStats()
+    {
+        Player p = HeroeActivo();
+        if (p == null) return;
+        Debug.Log($"STATS {SaveLoadSystem.GetHeroNameFromObject(p.gameObject)} nivel {p.level} | HP {p.hp} | Mana {p.mana} | " +
+                  $"Atk Fis {p.physicalAttack} Demon {p.demonAttack} Holy {p.hollyAttack} | " +
+                  $"Def Fis {p.physicalDefense} Demon {p.demonDefense} Holy {p.hollyDefense} | Capacidad {p.weight}");
+    }
+
     private static Player HeroeActivo()
     {
         if (!Application.isPlaying || GameManager.Instance == null || GameManager.Instance.player == null)

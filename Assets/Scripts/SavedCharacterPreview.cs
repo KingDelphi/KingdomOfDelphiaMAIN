@@ -175,6 +175,21 @@ public class SavedCharacterPreview
         preview.hollyDefense = basePlayer.initialHollyDefense;
         preview.weight = basePlayer.initialWeight;
 
+        // Stats ganadas por nivel (mismo cálculo que el héroe activo)
+        HeroStatBonus bonus = HeroGrowth.Calculate(cleanServerName, accountName, heroName, preview.level);
+        preview.hp += bonus.hp;
+        preview.mana += bonus.mana;
+        preview.movementSpeed += bonus.movementSpeed;
+        preview.criticalChance += bonus.criticalChance;
+        preview.criticalBonus += bonus.criticalBonus;
+        preview.physicalAttack += bonus.physicalAttack;
+        preview.demonAttack += bonus.demonAttack;
+        preview.hollyAttack += bonus.hollyAttack;
+        preview.physicalDefense += bonus.physicalDefense;
+        preview.demonDefense += bonus.demonDefense;
+        preview.hollyDefense += bonus.hollyDefense;
+        preview.weight += bonus.weight;
+
         foreach (GearItem g in preview.equipped)
         {
             if (g == null) continue;

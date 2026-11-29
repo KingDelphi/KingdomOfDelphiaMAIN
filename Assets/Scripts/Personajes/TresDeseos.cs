@@ -301,25 +301,12 @@ public class TresDeseos : MonoBehaviour
         {
             currentLevel = level;
 
-            // Incrementar las estadísticas según las probabilidades y rangos de aumento
-            IncreaseStats(ref player.hp, hpIncreaseSettings);
-            IncreaseStats(ref player.mana, manaIncreaseSettings);
-            IncreaseStats(ref player.movementSpeed, movementSpeedIncreaseSettings);
-            IncreaseStats(ref player.criticalChance, criticalChanceIncreaseSettings);
-            IncreaseStats(ref player.criticalBonus, criticalBonusIncreaseSettings);
-            IncreaseStats(ref player.physicalAttack, physicalAttackIncreaseSettings);
-            IncreaseStats(ref player.demonAttack, demonAttackIncreaseSettings);
-            IncreaseStats(ref player.hollyAttack, hollyAttackIncreaseSettings);
-            IncreaseStats(ref player.physicalDefense, physicalDefenseIncreaseSettings);
-            IncreaseStats(ref player.demonDefense, demonDefenseIncreaseSettings);
-            IncreaseStats(ref player.hollyDefense, hollyDefenseIncreaseSettings);
-            IncreaseStats(ref player.weight, weightIncreaseSettings);
-            IncreaseStats(ref player.hpRegen, hpRegenIncreaseSettings);
-            IncreaseStats(ref player.manaRegen, manaRegenIncreaseSettings);
-            IncreaseStats(ref player.effectDuration, effectDurationIncreaseSettings);
-
+            // Stats según nivel + ADN (ver HeroGrowth.cs): sin tiradas, sin reroll
+            ApplyLevelStats();
             player.currentHealth = player.hp;
-            
+            player.Heal(0);     // refresca la barra de vida
+            player.HealMana(0); // refresca la barra de maná
+
             // Desbloquear el siguiente personaje si se alcanzó el nivel requerido
             if (currentLevel >= unlockNextCharacterLevel && nextCharacter != null)
             {
@@ -350,30 +337,6 @@ public class TresDeseos : MonoBehaviour
         }
     }
 
-private void IncreaseStats<T>(ref T playerStat, StatIncreaseSettings<T> settings)
-    where T : struct
-{
-    if (UnityEngine.Random.value <= settings.probability)
-    {
-        float statIncreaseAmount = UnityEngine.Random.Range(settings.minIncreaseAmount, settings.maxIncreaseAmount + 1);
-        if (typeof(T) == typeof(int))
-        {
-            int roundedIncreaseAmount = Mathf.RoundToInt(statIncreaseAmount);
-            playerStat = (T)(object)((int)(object)playerStat + roundedIncreaseAmount);
-            Debug.Log("El jugador ha aumentado " + settings.statName + " en " + roundedIncreaseAmount + "!");
-        }
-        else if (typeof(T) == typeof(float))
-        {
-            playerStat = (T)(object)((float)(object)playerStat + statIncreaseAmount);
-            Debug.Log("El jugador ha aumentado " + settings.statName + " en " + statIncreaseAmount + "!");
-        }
-        else
-        {
-            throw new NotSupportedException("El tipo de dato no es compatible.");
-        }
-    }
-}
-
     public void AddExperience(int experience)
     {
         Debug.Log("AddExperience succesfully called.");
@@ -396,7 +359,25 @@ private void IncreaseStats<T>(ref T playerStat, StatIncreaseSettings<T> settings
         if (progressResolved || player == null) return;
 
         progressResolved = HeroProgress.TryLoad(player, ref currentLevel, ref currentExperience, out progress);
-        if (progressResolved) UpdateLevel();
+        if (!progressResolved) return;
+
+        UpdateLevel();
+
+        if (progress != null)
+        {
+            ApplyLevelStats();
+
+            // El héroe aparece con vida y maná completos
+            player.currentHealth = player.hp;
+            player.currentMana = player.mana;
+            player.Heal(0);
+            player.HealMana(0);
+        }
+    }
+
+    private void ApplyLevelStats()
+    {
+        HeroGrowth.ApplyTo(player, currentLevel);
     }
 
     private void SaveProgress()
