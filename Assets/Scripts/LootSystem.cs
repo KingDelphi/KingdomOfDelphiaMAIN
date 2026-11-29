@@ -83,18 +83,30 @@ public class LootSystem : MonoBehaviour
                 PlayerInventory inventory = FindObjectOfType<PlayerInventory>();
                 for (int i = 0; i < quantity; i++)
                 {
-                    GearItem gearItem = new GearItem(lootItem.itemName, (GearItem.Rarity)lootItem.rarity, lootItem.hp, lootItem.mana, lootItem.movementSpeed,
+                    GearItem gearItem = new GearItem(lootItem.itemName, ToInventoryRarity(lootItem.rarity), lootItem.hp, lootItem.mana, lootItem.movementSpeed,
                         lootItem.criticalChance, lootItem.criticalBonus, lootItem.physicalAttack, lootItem.demonAttack, lootItem.hollyAttack,
                         lootItem.physicalDefense, lootItem.demonDefense, lootItem.hollyDefense, lootItem.weight, lootItem.hpRegen,
                         lootItem.manaRegen, lootItem.effectDuration, (GearItem.ItemType)lootItem.itemType);
 
                     inventory.AddItemToInventory(gearItem);
-                    Debug.Log("inventory.AddItemToInventory(gearItem); llamado exitosamente");
+                    Debug.Log("LOOT al inventario: " + gearItem.itemName + " | rareza " + gearItem.rarity);
                 }
             }
         }
 
         ShowLootTexts(); // Mostrar los textos de loot en forma de lista
+    }
+
+        // El loot y el inventario tienen listas distintas: convertir por NOMBRE, no por número.
+    private static GearItem.Rarity ToInventoryRarity(Rarity lootRarity)
+    {
+        // El inventario no tiene "Food": la comida entra como Common
+        if (lootRarity == Rarity.Food) return GearItem.Rarity.Common;
+
+        if (System.Enum.TryParse(lootRarity.ToString(), out GearItem.Rarity result)) return result;
+
+        Debug.LogWarning("LootSystem: rareza sin equivalente en el inventario: " + lootRarity);
+        return GearItem.Rarity.Common;
     }
 
     private void ShowLootTexts()

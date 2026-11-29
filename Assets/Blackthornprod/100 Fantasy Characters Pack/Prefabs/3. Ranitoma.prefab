@@ -602,7 +602,7 @@ MonoBehaviour:
     hpRegen: 0
     manaRegen: 0
     effectDuration: 0
-    itemType: 0
+    itemType: 9
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Pork Ham
     rarity: 1
