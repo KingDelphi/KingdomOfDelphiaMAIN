@@ -27,6 +27,16 @@ public class BloodEffectController : MonoBehaviour
         fadeCoroutine = StartCoroutine(FadeBloodEffect());
     }
 
+    public void ResetEffect()
+    {
+        StopAllCoroutines();
+        fadeCoroutine = null;
+        if (bloodImage != null)
+        {
+            bloodImage.color = new Color(bloodImage.color.r, bloodImage.color.g, bloodImage.color.b, 0);
+        }
+    }
+
     private IEnumerator FadeBloodEffect()
     {
         // Aparece la sangre

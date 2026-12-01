@@ -18,6 +18,14 @@ public static class HeroProgressTools
         if (player != null) player.ApplyDeathPenalty(); // misma XP que al morir; no toca vida ni inventario
     }
 
+    [MenuItem("Tools/Delphia/Prueba/Matar al heroe activo (muerte real)")]
+    private static void Matar()
+    {
+        Player player = HeroeActivo();
+        // Muerte completa: XP, inventario y pantalla, igual que con un monstruo
+        if (player != null) player.TakeDamage(player.currentHealth + 1);
+    }
+
     [MenuItem("Tools/Delphia/Prueba/Ver progreso guardado")]
     private static void Ver()
     {

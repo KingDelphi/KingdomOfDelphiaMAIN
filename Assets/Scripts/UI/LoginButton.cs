@@ -52,6 +52,12 @@ public class LoginButton : MonoBehaviour
             return;
         }
 
+        if (currentPlayer.isDead && gameManager.isNormalDeath)
+        {
+            Debug.Log("Estás muerto: primero reaparece en la taberna.");
+            return;
+        }
+
         Client client = currentPlayer.GetClient();
         if (client == null)
             client = this.client;
@@ -71,6 +77,9 @@ public class LoginButton : MonoBehaviour
             SaveLoadSystem.Instance.SetServer(gameManager.GetServerName());
             SaveLoadSystem.Instance.SaveGame();
         }
+
+        // Permadeath: al elegir otro héroe se quitan los efectos del muerto
+        if (currentPlayer.isDead) currentPlayer.ClearDeathVisuals();
 
         Debug.Log("Deactivating active character: " + currentPlayer.gameObject.name);
         currentPlayer.gameObject.SetActive(false);

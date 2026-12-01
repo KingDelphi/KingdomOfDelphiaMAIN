@@ -75,7 +75,12 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
             if (player == null) return;
         }
 
-        if (Object.HasInputAuthority)
+        if (player.isDead)
+        {
+            moveInput = Vector2.zero; // muerto: no se mueve
+            if (Object.HasInputAuthority) animator.SetBool("Run", false);
+        }
+        else if (Object.HasInputAuthority)
         {
             // GetAxisRaw: respuesta inmediata; el suavizado se hace en FixedUpdate
             float horizontalInput = Input.GetAxisRaw("Horizontal");
@@ -100,6 +105,14 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
     {
         if (player == null || !player.HasStateAuthority)
             return;
+
+        if (player.isDead)
+        {
+            moveInput = Vector2.zero;
+            currentVelocity = Vector2.zero;
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            return;
+        }
 
         // 🔹 Velocidad objetivo (módulo máximo = moveSpeed en cualquier dirección)
         Vector2 targetVelocity = moveInput * moveSpeed;
@@ -192,6 +205,19 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
             sceneIndex = SceneManager.GetActiveScene().buildIndex // el mapa viaja junto con la posición
         };
         
+        // Muerte normal: si se cierra el juego estando muerto, se vuelve en la última taberna
+        Player owner = GetComponent<Player>();
+        if (owner != null && owner.isDead && GameManager.Instance != null && GameManager.Instance.isNormalDeath)
+        {
+            int tavern = HeroTavern.GetLast(owner);
+            Vector3 point = HeroTavern.GetSafePoint(tavern);
+            saveData.sceneIndex = tavern;
+            saveData.lastPositionX = point.x;
+            saveData.lastPositionY = point.y;
+            saveData.lastPositionZ = point.z;
+            saveData.mapSpriteName = "";
+        }
+
         Debug.Log($"CharacterController SaveState called. Data to be saved: \n" +
                 $"moveSpeed: {saveData.moveSpeed}, \n" +
                 $"mapSpriteName: {saveData.mapSpriteName}, \n" +

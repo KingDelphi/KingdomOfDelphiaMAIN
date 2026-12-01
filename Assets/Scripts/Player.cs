@@ -174,6 +174,8 @@ public class Player : NetworkBehaviour
     {
         UpdateNameLabel();
 
+        if (isDead) return; // muerto: sin pociones
+
         if (Input.GetKeyDown(KeyCode.Q))
         {
             ConsumeHealthPotion();
@@ -235,6 +237,8 @@ public class Player : NetworkBehaviour
 
     public void TakeDamage(int damageAmount)
     {
+        if (isDead) return; // un muerto ya no recibe daño
+
         EnsureBloodEffectPanel();   // <-- línea nueva
         currentHealth -= damageAmount;
         healthBar.fillAmount = (float)currentHealth / hp;
@@ -302,6 +306,8 @@ public class Player : NetworkBehaviour
 
     public void Heal(int healAmount)
     {
+        if (isDead) return;
+
         currentHealth += healAmount;
 
         currentHealth = Mathf.Min(currentHealth, hp);
@@ -332,6 +338,8 @@ public class Player : NetworkBehaviour
 
     public void HealMana(int healAmount)
     {
+        if (isDead) return;
+
         currentMana += healAmount;
 
         currentMana = Mathf.Min(currentMana, mana);
@@ -412,7 +420,10 @@ public class Player : NetworkBehaviour
 
     // ⚰️ Muerte Normal
     isDead = true;
+    deathOptionsShown = false;
     Debug.Log("El personaje ha muerto.");
+    layerBeforeDeath = gameObject.layer;
+    PauseActions();
     gameObject.layer = LayerMask.NameToLayer("Dead");
 
     // ❌ Desactiva el Collider
@@ -434,9 +445,165 @@ public class Player : NetworkBehaviour
     DeathSystem deathSystem = GetComponent<DeathSystem>();
     if (deathSystem != null)
     {
-        deathSystem.Die(inventory);
+        // Si algo falla aquí, la muerte debe continuar para no dejar al jugador atorado
+        try { deathSystem.Die(inventory); }
+        catch (Exception ex) { Debug.LogException(ex); }
+    }
+
+    if (Object != null && Object.Id.IsValid && HasStateAuthority)
+    {
+        // Muerte normal: se guarda ya (CharacterController guarda la posición de la taberna)
+        if (IsNormalDeathServer()) SaveNow();
+
+        deathFailsafe = StartCoroutine(DeathScreenFailsafe());
     }
 }
+
+    // ------------------------------------------------------------------
+    // Pantalla de muerte y reaparición
+    // ------------------------------------------------------------------
+
+    private bool deathOptionsShown;
+    private int layerBeforeDeath;
+    private Coroutine deathFailsafe;
+    private readonly System.Collections.Generic.List<MonoBehaviour> pausedByDeath =
+        new System.Collections.Generic.List<MonoBehaviour>();
+
+    private static bool IsNormalDeathServer()
+    {
+        return GameManager.Instance != null && GameManager.Instance.isNormalDeath;
+    }
+
+    // Apaga ataque, habilidades y comida mientras está muerto
+    private void PauseActions()
+    {
+        pausedByDeath.Clear();
+
+        foreach (MonoBehaviour script in GetComponents<MonoBehaviour>())
+        {
+            bool isAction = script is PlayerAttack || script is FoodSystem ||
+                            script is Cerebrito || script is Esqueletico || script is Lobin ||
+                            script is LaMomiaVerdulera || script is TresDeseos;
+
+            if (!isAction || !script.enabled) continue;
+
+            PlayerAttack attack = script as PlayerAttack;
+            if (attack != null) attack.selectedMonster = null; // no seguir atacando al revivir
+
+            script.enabled = false;
+            pausedByDeath.Add(script);
+        }
+    }
+
+    private void ResumeActions()
+    {
+        foreach (MonoBehaviour script in pausedByDeath)
+        {
+            if (script != null) script.enabled = true;
+        }
+        pausedByDeath.Clear();
+    }
+
+    // Respaldo: si no hay animación de muerte (o falla), la pantalla aparece de todos modos
+    private IEnumerator DeathScreenFailsafe()
+    {
+        bool hasAnimation = GetComponentInChildren<DeathAnimationController>() != null;
+        yield return new WaitForSeconds(hasAnimation ? 6f : 2f);
+        ShowDeathOptions();
+    }
+
+    /// <summary>La llama la animación de muerte al terminar. Solo muestra la pantalla una vez.</summary>
+    public void ShowDeathOptions()
+    {
+        if (!isDead || deathOptionsShown) return;
+        if (Object == null || !Object.Id.IsValid || !HasStateAuthority) return;
+
+        DeathUIManager ui = DeathUIManager.Instance;
+        if (ui == null)
+        {
+            Debug.LogError("DeathUIManager no está disponible.");
+            if (IsNormalDeathServer()) Respawn(); // mejor reaparecer que quedarse atorado
+            return;
+        }
+
+        deathOptionsShown = true;
+
+        if (IsNormalDeathServer()) ui.ShowNormalDeath("You are Dead...", "Reaparecer en la taberna", Respawn);
+        else ui.ShowPermaDeath("You are Dead...");
+    }
+
+    private void Respawn()
+    {
+        if (!isDead || !IsNormalDeathServer()) return;
+        GameManager.Instance.RespawnAtTavern(this);
+    }
+
+    /// <summary>Deja al héroe vivo y limpio. No lo mueve: de eso se encarga GameManager.</summary>
+    public void ReviveFromDeath()
+    {
+        if (!isDead) return;
+
+        if (deathFailsafe != null) StopCoroutine(deathFailsafe);
+        deathFailsafe = null;
+
+        isDead = false;
+        deathOptionsShown = false;
+        gameObject.layer = layerBeforeDeath;
+
+        Collider col = GetComponent<Collider>();
+        if (col != null) col.enabled = true;
+
+        DeathSystem deathSystem = GetComponent<DeathSystem>();
+        if (deathSystem != null) deathSystem.isDead = false; // permite volver a morir
+
+        currentHealth = hp;
+        currentMana = mana;
+        healthBar.fillAmount = 1f;
+        healthBar.color = Color.green;
+        textMeshPro.color = Color.green;
+        manaBar.fillAmount = 1f;
+
+        DeathAnimationController deathAnimation = GetComponentInChildren<DeathAnimationController>(true);
+        if (deathAnimation != null) deathAnimation.ResetDeath();
+
+        ClearDeathVisuals();
+        ResumeActions();
+    }
+
+    /// <summary>Quita sangre, niebla, zoom y pantalla de muerte.</summary>
+    public void ClearDeathVisuals()
+    {
+        if (bloodEffectPanel != null)
+        {
+            // El panel queda activo (para poder volver a mostrarse), pero transparente
+            Image panelImage = bloodEffectPanel.GetComponent<Image>();
+            if (panelImage != null) panelImage.color = new Color(1f, 0f, 0f, 0f);
+
+            BloodEffectController blood = bloodEffectPanel.GetComponent<BloodEffectController>();
+            if (blood != null) blood.ResetEffect();
+        }
+
+        DeathFogEffect fog = FindObjectOfType<DeathFogEffect>();
+        if (fog != null) fog.ClearFog();
+
+        CinemachineZoomController zoom = FindObjectOfType<CinemachineZoomController>();
+        if (zoom != null) zoom.ResetZoom();
+
+        if (DeathUIManager.Instance != null) DeathUIManager.Instance.HideDeathScreen();
+    }
+
+    public void SaveNow()
+    {
+        if (SaveLoadSystem.Instance == null || GameManager.Instance == null) return;
+
+        try
+        {
+            SaveLoadSystem.Instance.SetCurrentPlayer(this);
+            SaveLoadSystem.Instance.SetServer(GameManager.Instance.serverName);
+            SaveLoadSystem.Instance.SaveGame();
+        }
+        catch (Exception ex) { Debug.LogException(ex); }
+    }
 
     
 

@@ -16,7 +16,6 @@ public class DeathUIManager : MonoBehaviour
     [SerializeField] private GameObject resurrectionOptionPrefab;
 
     private CanvasGroup canvasGroup;
-    private Action<DeathSystem.ResurrectionType> onResurrectSelected;
 
     private void Awake()
     {
@@ -46,33 +45,47 @@ public class DeathUIManager : MonoBehaviour
         }
     }
 
-    public void ShowDeathScreen(string message, List<DeathSystem.ResurrectionType> options, Action<DeathSystem.ResurrectionType> onResurrect)
+    /// <summary>Muerte normal: un solo botón para reaparecer. El botón de permadeath se oculta.</summary>
+    public void ShowNormalDeath(string message, string buttonLabel, Action onRespawn)
     {
         if (deathScreen == null) return;
 
+        Open(false);
+
+        GameObject buttonObj = Instantiate(resurrectionOptionPrefab, resurrectionOptionsParent);
+        buttonObj.SetActive(true);
+        Button button = buttonObj.GetComponent<Button>();
+        TextMeshProUGUI buttonText = buttonObj.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (buttonText != null) buttonText.text = buttonLabel;
+        button.onClick.AddListener(() => onRespawn?.Invoke());
+
+        StartCoroutine(AnimateDeathMessage(message));
+    }
+
+    /// <summary>Permadeath: sin opciones de revivir; queda el botón que ya existía.</summary>
+    public void ShowPermaDeath(string message)
+    {
+        if (deathScreen == null) return;
+
+        Open(true);
+        StartCoroutine(AnimateDeathMessage(message));
+    }
+
+    private void Open(bool showCloseButton)
+    {
         Debug.Log("Mostrando la pantalla de muerte...");
+        StopAllCoroutines();
         deathScreen.SetActive(true);
         canvasGroup.alpha = 0f; // Reinicia opacidad
 
-        onResurrectSelected = onResurrect;
+        if (closeButton != null) closeButton.gameObject.SetActive(showCloseButton);
 
-        // 🔥 Limpiar opciones previas
+        // 🔥 Limpiar opciones previas SIN destruir el botón que sirve de plantilla
         foreach (Transform child in resurrectionOptionsParent)
         {
-            Destroy(child.gameObject);
+            child.gameObject.SetActive(false);
+            if (child.gameObject != resurrectionOptionPrefab) Destroy(child.gameObject);
         }
-
-        foreach (var option in options)
-        {
-            GameObject buttonObj = Instantiate(resurrectionOptionPrefab, resurrectionOptionsParent);
-            Button button = buttonObj.GetComponent<Button>();
-            TextMeshProUGUI buttonText = buttonObj.GetComponentInChildren<TextMeshProUGUI>();
-            buttonText.text = option.ToString();
-            button.onClick.AddListener(() => SelectResurrection(option));
-        }
-
-        // 🔥 Iniciar animación del mensaje de muerte
-        StartCoroutine(AnimateDeathMessage(message));
     }
 
     private IEnumerator AnimateDeathMessage(string message)
@@ -103,11 +116,5 @@ public class DeathUIManager : MonoBehaviour
         {
             deathScreen.SetActive(false);
         }
-    }
-
-    private void SelectResurrection(DeathSystem.ResurrectionType type)
-    {
-        onResurrectSelected?.Invoke(type);
-        HideDeathScreen();
     }
 }

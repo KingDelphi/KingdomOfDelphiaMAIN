@@ -45,6 +45,8 @@ public class GameManager : MonoBehaviour
     private int pendingSceneIndex;
     private float portalLockUntil;
     private float nextVisibilityCheck;
+    private Player lastTavernHero;
+    private int lastTavernScene = -1;
 
     /// <summary>Evita que dos portales se disparen seguidos mientras se cambia de mapa.</summary>
     public bool CanUsePortal => Time.unscaledTime >= portalLockUntil;
@@ -75,9 +77,10 @@ public class GameManager : MonoBehaviour
 
     private void SetServerVariables(string server)
     {
-        switch (server)
+        // El menú envía "Delphia Honor (PVP / Perma-Death)": se compara solo el nombre
+        switch (SaveLoadSystem.CleanServerName(server))
         {
-            case "Delphia Valor (PVP / Normal Death)":
+            case "Delphia Valor":
                 isMono = true;
                 isMulti = false;
                 isPVP = true;
@@ -157,6 +160,7 @@ public class GameManager : MonoBehaviour
     {
         serverName = server;
         SetServerVariables(server);
+        Debug.Log($"REGLAS DEL SERVIDOR: muerte normal {isNormalDeath} | permadeath {isPermadeath} | PVP {isPVP}");
         Debug.Log("GameManager(152): server: " + server);
     }
 
@@ -218,6 +222,7 @@ public class GameManager : MonoBehaviour
         {
             nextVisibilityCheck = Time.unscaledTime + 0.25f;
             RefreshPlayerVisibility(false);
+            TrackLastTavern();
         }
 
         if (Input.GetKeyDown(KeyCode.V))
@@ -277,9 +282,14 @@ public class GameManager : MonoBehaviour
 
     public void ChangeScene(int targetSceneIndex, Vector3 entryPosition)
     {
+        LoadSceneWithEntry(targetSceneIndex, entryPosition, entryPosition != Vector3.zero);
+    }
+
+    private void LoadSceneWithEntry(int targetSceneIndex, Vector3 entryPosition, bool hasEntry)
+    {
         savedEntryPosition = entryPosition;
         pendingSceneIndex = targetSceneIndex;
-        hasPendingEntry = entryPosition != Vector3.zero;
+        hasPendingEntry = hasEntry; // el punto (0,0,0) también es un destino válido al reaparecer
         portalLockUntil = Time.unscaledTime + 1f;
 
         SceneManager.LoadScene(targetSceneIndex);   
@@ -380,6 +390,47 @@ public class GameManager : MonoBehaviour
 
         Debug.Log($"CAMBIO DE HÉROE: {heroName} está guardado en el mapa {savedScene}, posición {savedPosition}");
         ChangeScene(savedScene, savedPosition);
+    }
+
+    // Recuerda la última taberna que visitó el héroe local
+    private void TrackLastTavern()
+    {
+        if (player == null || player.isDead || !CanUsePortal) return;
+        if (player.Object == null || !player.Object.Id.IsValid || !player.HasStateAuthority) return;
+
+        int sceneIndex = SceneManager.GetActiveScene().buildIndex;
+        if (player.sceneIndex != sceneIndex) return; // se está cambiando de héroe o de mapa
+
+        // Solo se revisa al cambiar de héroe o de mapa (antes se repetía cada 0.25 s)
+        if (player == lastTavernHero && sceneIndex == lastTavernScene) return;
+        lastTavernHero = player;
+        lastTavernScene = sceneIndex;
+
+        HeroTavern.Remember(player, sceneIndex);
+    }
+
+    /// <summary>Muerte normal: revive al héroe en su última taberna.</summary>
+    public void RespawnAtTavern(Player hero)
+    {
+        if (hero == null || !hero.isDead) return;
+
+        int tavern = HeroTavern.GetLast(hero);
+        Vector3 point = HeroTavern.GetSafePoint(tavern);
+
+        hero.ReviveFromDeath();
+        Debug.Log($"REAPARICIÓN: {hero.gameObject.name} | taberna {tavern} | posición {point}");
+
+        if (SceneManager.GetActiveScene().buildIndex == tavern)
+        {
+            CharacterController movement = hero.GetComponent<CharacterController>();
+            if (movement != null) movement.TeleportTo(point);
+            hero.SaveNow();
+            return;
+        }
+
+        hero.sceneIndex = tavern;
+        if (client != null) client.activePlayerSceneIndex = tavern;
+        LoadSceneWithEntry(tavern, point, true);
     }
 
     public PlayerInventory GetPlayerInventory()

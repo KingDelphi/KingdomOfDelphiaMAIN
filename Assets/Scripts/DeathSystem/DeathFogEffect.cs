@@ -26,6 +26,12 @@ public class DeathFogEffect : MonoBehaviour
         }
     }
 
+    public void ClearFog()
+    {
+        StopAllCoroutines();
+        if (fogImage != null) fogImage.color = new Color(1, 1, 1, 0);
+    }
+
     private IEnumerator FadeFogSequence()
     {
         yield return FadeToBlack(6f);

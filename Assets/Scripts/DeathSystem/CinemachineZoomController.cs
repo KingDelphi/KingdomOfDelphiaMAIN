@@ -29,6 +29,15 @@ public class CinemachineZoomController : MonoBehaviour
         }
     }
 
+    public void ResetZoom()
+    {
+        StopAllCoroutines();
+        if (virtualCam != null && originalSize > 0f)
+        {
+            virtualCam.m_Lens.OrthographicSize = originalSize;
+        }
+    }
+
     private IEnumerator ZoomCoroutine(Transform target)
     {
         float targetSize = originalSize * zoomFactor;

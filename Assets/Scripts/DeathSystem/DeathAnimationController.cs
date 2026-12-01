@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System.Reflection;
 using System.Collections.Generic;
 
 
@@ -10,6 +11,9 @@ public class DeathAnimationController : MonoBehaviour
 {
     private Animator animator;
     private bool isDead = false; // Evitar múltiples activaciones
+    private int stateBeforeDeath;
+    private Component characterComponent; // componente "Character" (cara y expresiones)
+    private string faceBeforeDeath;
     private CinemachineZoomController camController;
 
     [Header("🎭 UI Death Panel")]
@@ -59,6 +63,11 @@ public class DeathAnimationController : MonoBehaviour
         if (animator == null || isDead) return; // Evita que se active más de una vez
         isDead = true;
 
+        stateBeforeDeath = animator.GetInteger("State");
+        RememberFace();
+        // La cámara puede ser distinta en cada mapa: se busca en el momento de morir
+        if (camController == null) camController = FindObjectOfType<CinemachineZoomController>();
+
         Debug.Log("[INICIO] Activando DeathBack...");
 
         // 🎵 Reproducir sonido de impacto antes de empezar
@@ -97,45 +106,102 @@ public class DeathAnimationController : MonoBehaviour
     Debug.Log("[TRANSICIÓN] Pasando a DeathFront...");
     animator.SetInteger("State", 7);
 
-    audioSource.PlayOneShot(ghostWhisper);
+    PlaySound(ghostWhisper);
 
     yield return new WaitForSeconds(1.5f); // ⏳ Esperar antes de mostrar UI
 
-    audioSource.PlayOneShot(fadeSound);
+    PlaySound(fadeSound);
 
     Debug.Log("[UI] Mostrando la pantalla de muerte...");
 
-    if (DeathUIManager.Instance != null)
+    // El personaje decide qué pantalla mostrar según las reglas del servidor
+    Player player = GetComponentInParent<Player>();
+    if (player != null)
     {
-        List<DeathSystem.ResurrectionType> resurrectionOptions = new List<DeathSystem.ResurrectionType>
-        {
-            DeathSystem.ResurrectionType.Scroll,
-            DeathSystem.ResurrectionType.SoulStone,
-            DeathSystem.ResurrectionType.PhoenixEmblem
-        };
-
-        // 🔍 Buscar el DeathSystem del personaje
-        DeathSystem deathSystem = GetComponentInParent<DeathSystem>();
-
-        if (deathSystem != null)
-        {
-            DeathUIManager.Instance.ShowDeathScreen(
-                "You are Dead...",
-                resurrectionOptions,
-                deathSystem.OnResurrectSelected // ✅ Correcto
-            );
-        }
-        else
-        {
-            Debug.LogError("❌ No se encontró DeathSystem en el personaje.");
-        }
+        player.ShowDeathOptions();
     }
     else
     {
-        Debug.LogError("❌ DeathUIManager.Instance es NULL. La UI no se activará.");
+        Debug.LogError("❌ No se encontró Player en el personaje.");
     }
 }
 
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+    }
+
+    /// <summary>Vuelve a poner de pie al personaje y permite una nueva muerte.</summary>
+    public void ResetDeath()
+    {
+        StopAllCoroutines();
+        if (!isDead) return;
+        isDead = false;
+
+        if (animator != null && animator.isActiveAndEnabled)
+        {
+            animator.Rebind();
+            animator.Update(0f);
+            animator.SetInteger("State", stateBeforeDeath);
+        }
+
+        RestoreFace();
+        StartCoroutine(RestoreFaceNextFrame()); // por si la animación la vuelve a cambiar
+    }
+
+    private IEnumerator RestoreFaceNextFrame()
+    {
+        yield return null;
+        RestoreFace();
+    }
+
+    // La cara "muerta" la pone el componente Character (propiedad Expression). Se guarda y se restaura.
+    private void RememberFace()
+    {
+        characterComponent = null;
+        Player owner = GetComponentInParent<Player>();
+        Transform root = owner != null ? owner.transform : transform.root;
+
+        foreach (Component c in root.GetComponentsInChildren<Component>(true))
+        {
+            if (c != null && c.GetType().Name == "Character") { characterComponent = c; break; }
+        }
+
+        faceBeforeDeath = characterComponent != null ? ReadFace() : null;
+        if (string.IsNullOrEmpty(faceBeforeDeath)) faceBeforeDeath = "Default";
+        Debug.Log($"CARA: guardada '{faceBeforeDeath}' | componente Character: {(characterComponent != null)}");
+    }
+
+    private string ReadFace()
+    {
+        System.Type type = characterComponent.GetType();
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
+
+        PropertyInfo prop = type.GetProperty("Expression", flags);
+        if (prop != null && prop.CanRead) return prop.GetValue(characterComponent, null) as string;
+
+        FieldInfo field = type.GetField("Expression", flags);
+        return field != null ? field.GetValue(characterComponent) as string : null;
+    }
+
+    private void RestoreFace()
+    {
+        if (characterComponent == null) return;
+
+        System.Type type = characterComponent.GetType();
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
+
+        MethodInfo method = type.GetMethod("SetExpression", flags, null, new[] { typeof(string) }, null);
+        if (method != null) { method.Invoke(characterComponent, new object[] { faceBeforeDeath }); return; }
+
+        PropertyInfo prop = type.GetProperty("Expression", flags);
+        if (prop != null && prop.CanWrite) { prop.SetValue(characterComponent, faceBeforeDeath, null); return; }
+
+        FieldInfo field = type.GetField("Expression", flags);
+        if (field != null) { field.SetValue(characterComponent, faceBeforeDeath); return; }
+
+        Debug.LogWarning("CARA: no encontré cómo cambiar la expresión del componente Character.");
+    }
 
     private IEnumerator ScaleDeathText()
     {
