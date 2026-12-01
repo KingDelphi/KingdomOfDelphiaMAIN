@@ -422,6 +422,13 @@ public class Player : NetworkBehaviour
     isDead = true;
     deathOptionsShown = false;
     Debug.Log("El personaje ha muerto.");
+
+    // Muerte permanente: se guarda YA, para que cerrar el juego no salve al héroe
+    if (Object != null && Object.Id.IsValid && HasStateAuthority &&
+        GameManager.Instance != null && GameManager.Instance.isPermadeath)
+    {
+        HeroPermadeath.MarkDead(SaveLoadSystem.GetHeroNameFromObject(gameObject));
+    }
     layerBeforeDeath = gameObject.layer;
     PauseActions();
     gameObject.layer = LayerMask.NameToLayer("Dead");
@@ -452,8 +459,8 @@ public class Player : NetworkBehaviour
 
     if (Object != null && Object.Id.IsValid && HasStateAuthority)
     {
-        // Muerte normal: se guarda ya (CharacterController guarda la posición de la taberna)
-        if (IsNormalDeathServer()) SaveNow();
+        // Se guarda ya (en muerte normal, CharacterController guarda la posición de la taberna)
+        SaveNow();
 
         deathFailsafe = StartCoroutine(DeathScreenFailsafe());
     }
@@ -529,13 +536,65 @@ public class Player : NetworkBehaviour
         deathOptionsShown = true;
 
         if (IsNormalDeathServer()) ui.ShowNormalDeath("You are Dead...", "Reaparecer en la taberna", Respawn);
-        else ui.ShowPermaDeath("You are Dead...");
+        else ShowPermaDeathOptions(ui);
     }
 
     private void Respawn()
     {
         if (!isDead || !IsNormalDeathServer()) return;
         GameManager.Instance.RespawnAtTavern(this);
+    }
+
+    private void ShowPermaDeathOptions(DeathUIManager ui)
+    {
+        if (HeroPermadeath.AllDead())
+            ui.ShowGameOver("Todos tus héroes han caído...");
+        else
+            ui.ShowPermaDeath("You are Dead...", "Elegir otro personaje", OpenCharacterSelector);
+    }
+
+    // Abre la selección de personajes (los héroes muertos salen en rojo y bloqueados)
+    private void OpenCharacterSelector()
+    {
+        CharacterSelectorButton selector = FindObjectOfType<CharacterSelectorButton>(true);
+        if (selector == null)
+        {
+            Debug.LogError("No se encontró CharacterSelectorButton.");
+            return;
+        }
+
+        if (DeathUIManager.Instance != null) DeathUIManager.Instance.HideDeathScreen();
+        selector.Open();
+    }
+
+    /// <summary>
+    /// Al entrar con un héroe que ya murió para siempre: queda muerto y se pide elegir otro.
+    /// No aplica penalización ni suelta objetos: eso ya pasó cuando murió.
+    /// </summary>
+    public void ResumeAsDead()
+    {
+        if (isDead) return;
+
+        isDead = true;
+        deathOptionsShown = false;
+        layerBeforeDeath = gameObject.layer;
+        PauseActions();
+        gameObject.layer = LayerMask.NameToLayer("Dead");
+
+        currentHealth = 0;
+        healthBar.fillAmount = 0f;
+
+        DeathSystem deathSystem = GetComponent<DeathSystem>();
+        if (deathSystem != null) deathSystem.isDead = true;
+
+        DeathFogEffect fog = FindObjectOfType<DeathFogEffect>();
+        if (fog != null) fog.StartFogEffect();
+
+        DeathAnimationController deathAnimation = GetComponentInChildren<DeathAnimationController>(true);
+        if (deathAnimation != null) deathAnimation.PlayDeathAnimation();
+
+        deathFailsafe = StartCoroutine(DeathScreenFailsafe());
+        Debug.Log($"PERMADEATH: {gameObject.name} ya había muerto; hay que elegir otro héroe.");
     }
 
     /// <summary>Deja al héroe vivo y limpio. No lo mueve: de eso se encarga GameManager.</summary>

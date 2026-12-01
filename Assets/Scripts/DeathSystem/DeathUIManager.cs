@@ -45,40 +45,52 @@ public class DeathUIManager : MonoBehaviour
         }
     }
 
-    /// <summary>Muerte normal: un solo botón para reaparecer. El botón de permadeath se oculta.</summary>
+    /// <summary>Muerte normal: un solo botón para reaparecer.</summary>
     public void ShowNormalDeath(string message, string buttonLabel, Action onRespawn)
+    {
+        ShowWithButton(message, buttonLabel, onRespawn);
+    }
+
+    /// <summary>Permadeath: un solo botón para elegir otro héroe.</summary>
+    public void ShowPermaDeath(string message, string buttonLabel, Action onChoose)
+    {
+        ShowWithButton(message, buttonLabel, onChoose);
+    }
+
+    /// <summary>Ya no queda ningún héroe vivo: solo el mensaje, sin botones.</summary>
+    public void ShowGameOver(string message)
     {
         if (deathScreen == null) return;
 
-        Open(false);
+        Open();
+        StartCoroutine(AnimateDeathMessage(message));
+    }
+
+    private void ShowWithButton(string message, string buttonLabel, Action onClick)
+    {
+        if (deathScreen == null) return;
+
+        Open();
 
         GameObject buttonObj = Instantiate(resurrectionOptionPrefab, resurrectionOptionsParent);
         buttonObj.SetActive(true);
         Button button = buttonObj.GetComponent<Button>();
         TextMeshProUGUI buttonText = buttonObj.GetComponentInChildren<TextMeshProUGUI>(true);
         if (buttonText != null) buttonText.text = buttonLabel;
-        button.onClick.AddListener(() => onRespawn?.Invoke());
+        button.onClick.AddListener(() => onClick?.Invoke());
 
         StartCoroutine(AnimateDeathMessage(message));
     }
 
-    /// <summary>Permadeath: sin opciones de revivir; queda el botón que ya existía.</summary>
-    public void ShowPermaDeath(string message)
-    {
-        if (deathScreen == null) return;
-
-        Open(true);
-        StartCoroutine(AnimateDeathMessage(message));
-    }
-
-    private void Open(bool showCloseButton)
+    private void Open()
     {
         Debug.Log("Mostrando la pantalla de muerte...");
         StopAllCoroutines();
         deathScreen.SetActive(true);
         canvasGroup.alpha = 0f; // Reinicia opacidad
 
-        if (closeButton != null) closeButton.gameObject.SetActive(showCloseButton);
+        // El botón viejo solo cerraba la pantalla y dejaba al jugador atorado: ya no se usa
+        if (closeButton != null) closeButton.gameObject.SetActive(false);
 
         // 🔥 Limpiar opciones previas SIN destruir el botón que sirve de plantilla
         foreach (Transform child in resurrectionOptionsParent)

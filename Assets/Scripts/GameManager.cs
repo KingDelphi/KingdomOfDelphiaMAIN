@@ -46,6 +46,7 @@ public class GameManager : MonoBehaviour
     private float portalLockUntil;
     private float nextVisibilityCheck;
     private Player lastTavernHero;
+    private Player lastPermadeathChecked;
     private int lastTavernScene = -1;
 
     /// <summary>Evita que dos portales se disparen seguidos mientras se cambia de mapa.</summary>
@@ -170,6 +171,9 @@ public class GameManager : MonoBehaviour
         Debug.Log("GameManager(158): playerName: " + playerName);
     }
 
+    /// <summary>Nombre de la cuenta, sin escribir en la consola.</summary>
+    public string AccountName { get { return playerName; } }
+
     public string GetPlayerName()
     {
         Debug.Log("GameManager(164): playerName: " + playerName);
@@ -223,6 +227,7 @@ public class GameManager : MonoBehaviour
             nextVisibilityCheck = Time.unscaledTime + 0.25f;
             RefreshPlayerVisibility(false);
             TrackLastTavern();
+            EnforcePermadeath();
         }
 
         if (Input.GetKeyDown(KeyCode.V))
@@ -390,6 +395,20 @@ public class GameManager : MonoBehaviour
 
         Debug.Log($"CAMBIO DE HÉROE: {heroName} está guardado en el mapa {savedScene}, posición {savedPosition}");
         ChangeScene(savedScene, savedPosition);
+    }
+
+    // Si el héroe activo ya murió para siempre (por ejemplo, al volver a entrar), queda muerto
+    private void EnforcePermadeath()
+    {
+        if (!isPermadeath || player == null || player.isDead) return;
+        if (player.Object == null || !player.Object.Id.IsValid || !player.HasStateAuthority) return;
+        if (!player.gameObject.activeInHierarchy) return;
+        if (player == lastPermadeathChecked) return; // un héroe vivo solo se revisa una vez
+
+        lastPermadeathChecked = player;
+
+        if (HeroPermadeath.IsDead(SaveLoadSystem.GetHeroNameFromObject(player.gameObject)))
+            player.ResumeAsDead();
     }
 
     // Recuerda la última taberna que visitó el héroe local

@@ -45,6 +45,13 @@ public class LoginButton : MonoBehaviour
             return;
         }
 
+        // Un héroe muerto para siempre no se puede elegir
+        if (gameManager.isPermadeath && HeroPermadeath.IsDead(characterName))
+        {
+            Debug.Log($"PERMADEATH: {characterName} está muerto y no se puede elegir.");
+            return;
+        }
+
         Player currentPlayer = gameManager.player;
         if (currentPlayer == null)
         {

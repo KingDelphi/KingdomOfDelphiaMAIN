@@ -21,9 +21,45 @@ public class CharacterSelectionHandler : MonoBehaviour
         InitializeCharacterReferences();
     }
 
+    /// <summary>Marca en rojo y bloquea a todos los héroes guardados como muertos para siempre.</summary>
+    public static void RefreshFromSave()
+    {
+        CharacterSelectionHandler handler = Instance != null ? Instance : FindObjectOfType<CharacterSelectionHandler>(true);
+        if (handler == null)
+        {
+            Debug.LogWarning("CharacterSelectionHandler no encontrado: no se pueden marcar los héroes muertos.");
+            return;
+        }
+
+        if (!handler.gameObject.activeSelf) handler.gameObject.SetActive(true); // su Awake lo registra como Instance
+        handler.ApplyDeadHeroes();
+    }
+
+    private void ApplyDeadHeroes()
+    {
+        if (GameManager.Instance == null || !GameManager.Instance.isPermadeath) return;
+
+        InitializeCharacterReferences(); // vuelve a leer el canvas por si cambió
+
+        foreach (string hero in CharacterToShadowMap.Keys)
+        {
+            if (HeroPermadeath.IsDead(hero)) ApplyDeadVisual(hero);
+        }
+    }
+
     private void InitializeCharacterReferences()
     {
-        Transform canvasTransform = GameObject.Find("CharacterSelectorCanvas")?.transform;
+        characterImages.Clear();
+        characterShadows.Clear();
+
+        // GameObject.Find no encuentra objetos apagados: se parte del botón de selección
+        Transform canvasTransform = null;
+        CharacterSelectorButton selector = FindObjectOfType<CharacterSelectorButton>(true);
+        if (selector != null && selector.characterSelectionCanvas != null)
+            canvasTransform = selector.characterSelectionCanvas.transform;
+        if (canvasTransform == null)
+            canvasTransform = GameObject.Find("CharacterSelectorCanvas")?.transform;
+
         if (canvasTransform == null)
         {
             Debug.LogError("CharacterSelectorCanvas no encontrado.");
@@ -42,6 +78,11 @@ public class CharacterSelectionHandler : MonoBehaviour
             else
             {
                 characterImages[child.name] = child.gameObject;
+
+                // También por el nombre del héroe, por si el objeto se llama distinto
+                CharacterInformation info = child.GetComponent<CharacterInformation>();
+                if (info != null && !string.IsNullOrEmpty(info.characterName))
+                    characterImages[info.characterName] = child.gameObject;
             }
         }
     }
@@ -49,6 +90,11 @@ public class CharacterSelectionHandler : MonoBehaviour
     public void HandlePermaDeath(string characterName)
     {
         this.gameObject.SetActive(true);
+        ApplyDeadVisual(characterName);
+    }
+
+    private void ApplyDeadVisual(string characterName)
+    {
         // Desactivar la imagen del personaje
         if (characterImages.TryGetValue(characterName, out GameObject characterImage))
         {
@@ -71,8 +117,11 @@ public class CharacterSelectionHandler : MonoBehaviour
 
     private int GetShadowID(string characterName)
     {
-        // Aquí se debe definir la lógica para asignar IDs (Ejemplo: Cerebrito -> 124)
-        Dictionary<string, int> characterToShadowMap = new Dictionary<string, int>
+        return CharacterToShadowMap.TryGetValue(characterName, out int shadowID) ? shadowID : -1;
+    }
+
+    // Número de silueta de cada héroe (Ejemplo: Cerebrito -> 124)
+    private static readonly Dictionary<string, int> CharacterToShadowMap = new Dictionary<string, int>
         {
             { "Cerebrito", 124 },
             { "Esqueletico", 125 },
@@ -198,7 +247,4 @@ public class CharacterSelectionHandler : MonoBehaviour
             { "Jurgentzu, Rey Hades", 245 },
             { "Delphium, el Creador del Tiempo", 246 },
         };
-
-        return characterToShadowMap.TryGetValue(characterName, out int shadowID) ? shadowID : -1;
-    }
 }
