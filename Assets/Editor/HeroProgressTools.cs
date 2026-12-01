@@ -46,6 +46,22 @@ public static class HeroProgressTools
                   $"Def Fis {p.physicalDefense} Demon {p.demonDefense} Holy {p.hollyDefense} | Capacidad {p.weight}");
     }
 
+    [MenuItem("Tools/Delphia/Prueba/Ver ubicacion del heroe activo")]
+    private static void VerUbicacion()
+    {
+        Player p = HeroeActivo();
+        if (p == null) return;
+        Debug.Log($"UBICACION {SaveLoadSystem.GetHeroNameFromObject(p.gameObject)} | " +
+                  $"mapa {UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex} | posicion {p.transform.position}");
+    }
+
+    [MenuItem("Tools/Delphia/Prueba/Mandar heroe activo al inicio (rescate)")]
+    private static void MandarAlInicio()
+    {
+        if (HeroeActivo() == null) return;
+        GameManager.Instance.ChangeScene(1, new Vector3(0f, 1f, 0f)); // mapa y posición iniciales del juego
+    }
+
     private static Player HeroeActivo()
     {
         if (!Application.isPlaying || GameManager.Instance == null || GameManager.Instance.player == null)

@@ -145,6 +145,11 @@ public class SaveLoadSystem : MonoBehaviour
         foreach (var saveable in found)
         {
             var mb = saveable as MonoBehaviour;
+
+            // No guardar héroes de otros jugadores bajo mi cuenta
+            Player owner = OwnerOf(mb);
+            if (owner != null && owner != currentPlayer) continue;
+
             string heroName = mb != null ? GetHeroNameFromObject(mb.gameObject) : currentHero;
 
             string key = BuildSaveKey(saveable.GetType().FullName, cleanServerName, playerName, heroName);
@@ -225,6 +230,13 @@ public class SaveLoadSystem : MonoBehaviour
             return;
         }
 
+        // Un componente ya destruido (héroe anterior) no se carga
+        if (saveable is MonoBehaviour destroyed && destroyed == null) return;
+
+        // No cargar MI guardado sobre el héroe de otro jugador
+        Player owner = OwnerOf(saveable as MonoBehaviour);
+        if (owner != null && owner.Object != null && owner.Object.Id.IsValid && !owner.HasStateAuthority) return;
+
         string cleanServerName = CleanServerName(serverName);
         string accountName = currentPlayerName;
         if (string.IsNullOrEmpty(accountName) && GameManager.Instance != null)
@@ -271,33 +283,60 @@ public class SaveLoadSystem : MonoBehaviour
 
     public int GetSavedSceneIndex(string playerName)
     {
-        string hero = GetLastHero(playerName);
-        string keyHero = "SavedSceneIndex_" + playerName + "_" + hero;
-        string key = "SavedSceneIndex_" + playerName;
-        string betaTesterKey = "SavedSceneIndex_" + BetaTesterName;
+        return GetSavedHeroScene(playerName, GetLastHero(playerName));
+    }
 
-        if (PlayerPrefs.HasKey(keyHero))
+    /// <summary>Mapa guardado de un héroe. Sale del mismo dato que su posición.</summary>
+    public int GetSavedHeroScene(string accountName, string heroName)
+    {
+        var location = ReadHeroLocation(accountName, heroName);
+
+        if (location == null) return 1; // héroe sin posición guardada: mapa inicial
+        if (IsValidScene(location.sceneIndex)) return location.sceneIndex;
+
+        // Guardados anteriores: el mapa estaba en una llave aparte
+        string[] oldKeys =
         {
-            int sceneIndex = PlayerPrefs.GetInt(keyHero);
-            return sceneIndex == 0 ? 1 : sceneIndex;
-        }
-        if (PlayerPrefs.HasKey(key))
+            "SavedSceneIndex_" + accountName + "_" + heroName,
+            "SavedSceneIndex_" + accountName,
+            "SavedSceneIndex_" + BetaTesterName
+        };
+
+        foreach (string oldKey in oldKeys)
         {
-            int sceneIndex = PlayerPrefs.GetInt(key);
-            return sceneIndex == 0 ? 1 : sceneIndex;
-        }
-        if (PlayerPrefs.HasKey(betaTesterKey))
-        {
-            int sceneIndex = PlayerPrefs.GetInt(betaTesterKey);
-            return sceneIndex == 0 ? 1 : sceneIndex;
+            if (PlayerPrefs.HasKey(oldKey))
+            {
+                int sceneIndex = PlayerPrefs.GetInt(oldKey);
+                return IsValidScene(sceneIndex) ? sceneIndex : 1;
+            }
         }
         return 1;
+    }
+
+    private static bool IsValidScene(int sceneIndex)
+    {
+        return sceneIndex > 0 && sceneIndex < SceneManager.sceneCountInBuildSettings;
+    }
+
+    // Solo los componentes del héroe de ESTE jugador se guardan y se cargan
+    private static Player OwnerOf(MonoBehaviour mb)
+    {
+        return mb != null ? mb.GetComponentInParent<Player>(true) : null;
     }
 
     /// <summary>
     /// Posición guardada para cuenta + héroe actual (Fase A).
     /// </summary>
     public Vector3 GetSavedPosition(string accountName = null, string heroName = null)
+    {
+        var saveData = ReadHeroLocation(accountName, heroName);
+        if (saveData != null)
+            return new Vector3(saveData.lastPositionX, saveData.lastPositionY, saveData.lastPositionZ);
+
+        return new Vector3(0, 1, 0);
+    }
+
+    private CharacterController.CharacterControllerSaveData ReadHeroLocation(string accountName, string heroName)
     {
         if (string.IsNullOrEmpty(accountName))
         {
@@ -323,13 +362,7 @@ public class SaveLoadSystem : MonoBehaviour
         else if (PlayerPrefs.HasKey(legacyKey)) json = PlayerPrefs.GetString(legacyKey);
         else if (PlayerPrefs.HasKey(betaKey)) json = PlayerPrefs.GetString(betaKey);
 
-        if (json != null)
-        {
-            var saveData = JsonUtility.FromJson<CharacterController.CharacterControllerSaveData>(json);
-            if (saveData != null)
-                return new Vector3(saveData.lastPositionX, saveData.lastPositionY, saveData.lastPositionZ);
-        }
-
-        return new Vector3(0, 1, 0);
+        if (json == null) return null;
+        return JsonUtility.FromJson<CharacterController.CharacterControllerSaveData>(json);
     }
 }

@@ -12,10 +12,15 @@ public class SceneTransition : MonoBehaviour
         if (collision.CompareTag("Player"))
         {
             // Verifica si el jugador que colisionó es el jugador local
-            if (collision.GetComponent<NetworkObject>().HasStateAuthority)
+            NetworkObject networkObject = collision.GetComponent<NetworkObject>();
+            if (networkObject != null && networkObject.HasStateAuthority)
             {
                 if (GameManager.Instance != null)
                 {
+                    if (!GameManager.Instance.CanUsePortal) return; // ya hay un cambio de mapa en curso
+
+                    Debug.Log($"PORTAL: {gameObject.name} -> mapa {targetSceneIndex} ({targetSceneName}) | entrada {entryPosition}");
+
                     // Obtener el nombre de la escena actual
                     LoadingScreenManager.Instance.ShowLoadingScreen();
                     collision.GetComponent<Player>().sceneIndex = targetSceneIndex;

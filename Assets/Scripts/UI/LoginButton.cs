@@ -127,6 +127,9 @@ public class LoginButton : MonoBehaviour
 
         Debug.LogWarning("✔️ Character Changed Successfully - MaximumVerification()");
         gameManager.MaximumVerification();
+
+        // Al final de todo: si el héroe elegido se guardó en otro mapa, se carga ese mapa
+        gameManager.GoToSavedLocation(selectedPlayerComponent);
     }
 
     private GameObject FindActiveCharacter()

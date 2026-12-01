@@ -631,6 +631,8 @@ public class Player : NetworkBehaviour
     {
         Debug.Log("Player(423).SetupLocalPlayer() called.");
         GameManager.Instance.SetupSceneForPlayer(this);
+        // Se quita antes de agregar: esta función puede llamarse varias veces y solo debe quedar UNA suscripción
+        SceneManager.sceneLoaded -= GameManager.Instance.OnSceneLoaded;
         SceneManager.sceneLoaded += GameManager.Instance.OnSceneLoaded;
 
         if (gear == null)
@@ -641,6 +643,7 @@ public class Player : NetworkBehaviour
 
         CalculatePlayerStats();
 
+        gear.OnEquipmentChanged -= CalculatePlayerStats;
         gear.OnEquipmentChanged += CalculatePlayerStats;
     }
 

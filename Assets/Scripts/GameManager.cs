@@ -39,7 +39,14 @@ public class GameManager : MonoBehaviour
     public Player player;
     private List<GearItem> savedPlayerInventory;
     private int savedPlayerHealth;
+    // Punto de llegada de un cambio de mapa. Se usa UNA sola vez y solo en el mapa de destino
     private Vector3 savedEntryPosition;
+    private bool hasPendingEntry;
+    private int pendingSceneIndex;
+    private float portalLockUntil;
+
+    /// <summary>Evita que dos portales se disparen seguidos mientras se cambia de mapa.</summary>
+    public bool CanUsePortal => Time.unscaledTime >= portalLockUntil;
     public GameObject UI;
     public List<GameObject> characters;
     public List<Client> clients = new List<Client>();
@@ -263,7 +270,10 @@ public class GameManager : MonoBehaviour
     public void ChangeScene(int targetSceneIndex, Vector3 entryPosition)
     {
         savedEntryPosition = entryPosition;
-        
+        pendingSceneIndex = targetSceneIndex;
+        hasPendingEntry = entryPosition != Vector3.zero;
+        portalLockUntil = Time.unscaledTime + 1f;
+
         SceneManager.LoadScene(targetSceneIndex);   
     }
 
@@ -298,17 +308,15 @@ public class GameManager : MonoBehaviour
 
         player.currentHealth = player.hp/*savedPlayerHealth*/;
 
+        ApplyPendingEntry();
+        SyncSceneIndex();
+
         virtualCamera = GameObject.FindObjectOfType<Unity.Cinemachine.CinemachineVirtualCamera>();
 
         if (virtualCamera == null)
         {
             Debug.Log("CinemachineVirtualCamera not found in the scene.");
             return;
-        }
-
-        if (savedEntryPosition != Vector3.zero)
-        {
-            player.transform.position = savedEntryPosition;
         }
 
         virtualCamera.Follow = player.transform;
@@ -323,6 +331,47 @@ public class GameManager : MonoBehaviour
 
         playerInventory = player.GetComponent<PlayerInventory>();
         UI.SetActive(true);
+    }
+
+    private void ApplyPendingEntry()
+    {
+        if (!hasPendingEntry || SceneManager.GetActiveScene().buildIndex != pendingSceneIndex) return;
+
+        hasPendingEntry = false; // se consume: no vuelve a mover a ningún otro héroe
+        characterController.TeleportTo(savedEntryPosition);
+        portalLockUntil = Time.unscaledTime + 0.75f;
+
+        Debug.Log($"LLEGADA: {player.gameObject.name} | mapa {pendingSceneIndex} | posición {savedEntryPosition}");
+    }
+
+    // Avisa a la red en qué mapa está realmente el héroe local
+    private void SyncSceneIndex()
+    {
+        int sceneIndex = SceneManager.GetActiveScene().buildIndex;
+
+        if (player.Object != null && player.Object.Id.IsValid && player.HasStateAuthority)
+            player.sceneIndex = sceneIndex;
+
+        if (client != null && client.Object != null && client.Object.Id.IsValid && client.HasStateAuthority)
+            client.activePlayerSceneIndex = sceneIndex;
+    }
+
+    /// <summary>Al cambiar de héroe: si se guardó en otro mapa, se carga ese mapa.</summary>
+    public void GoToSavedLocation(Player hero)
+    {
+        if (hero == null || SaveLoadSystem.Instance == null) return;
+
+        string heroName = SaveLoadSystem.GetHeroNameFromObject(hero.gameObject);
+        int savedScene = SaveLoadSystem.Instance.GetSavedHeroScene(playerName, heroName);
+        if (savedScene == SceneManager.GetActiveScene().buildIndex) return; // ya está en su mapa
+
+        Vector3 savedPosition = SaveLoadSystem.Instance.GetSavedPosition(playerName, heroName);
+
+        hero.sceneIndex = savedScene;
+        if (client != null) client.activePlayerSceneIndex = savedScene;
+
+        Debug.Log($"CAMBIO DE HÉROE: {heroName} está guardado en el mapa {savedScene}, posición {savedPosition}");
+        ChangeScene(savedScene, savedPosition);
     }
 
     public PlayerInventory GetPlayerInventory()

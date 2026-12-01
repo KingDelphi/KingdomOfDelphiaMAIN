@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using Fusion;
 
 public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
@@ -151,16 +152,44 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
         Debug.Log("CharacterController Verification: ✔️ Success");
     }
 
+    /// <summary>
+    /// Única forma correcta de saltar a un punto: mueve el cuerpo físico, el transform y la red.
+    /// Cambiar solo transform.position puede ser revertido por la física o por NetworkTransform.
+    /// </summary>
+    public void TeleportTo(Vector3 position)
+    {
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        if (netTransform == null) netTransform = GetComponent<NetworkTransform>();
+
+        currentVelocity = Vector2.zero;
+        targetPosition = position;
+        lastPosition = position;
+
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.position = position;
+        }
+        transform.position = position;
+
+        if (netTransform != null && Object != null && Object.Id.IsValid && HasStateAuthority)
+            netTransform.Teleport(position);
+    }
+
     // 🔹 Implementación de ISaveable
     public object SaveState() // SAVELOAD
     {
+        if (mapObject == null) mapObject = GameObject.FindGameObjectWithTag("Map");
+        SpriteRenderer mapRenderer = mapObject != null ? mapObject.GetComponent<SpriteRenderer>() : null;
+
         var saveData = new CharacterControllerSaveData
         {
             moveSpeed = this.moveSpeed,
             lastPositionX = this.lastPosition.x,
             lastPositionY = this.lastPosition.y,
             lastPositionZ = this.lastPosition.z,
-            mapSpriteName = this.mapObject.GetComponent<SpriteRenderer>().sprite.name // Guardar el nombre del sprite
+            mapSpriteName = mapRenderer != null && mapRenderer.sprite != null ? mapRenderer.sprite.name : "", // Guardar el nombre del sprite
+            sceneIndex = SceneManager.GetActiveScene().buildIndex // el mapa viaja junto con la posición
         };
         
         Debug.Log($"CharacterController SaveState called. Data to be saved: \n" +
@@ -175,22 +204,23 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
     {
         if (state is CharacterControllerSaveData saveData)
         {
+            // Una posición solo vale en su propio mapa (0 = guardado anterior, sin mapa)
+            if (saveData.sceneIndex > 0 && saveData.sceneIndex != SceneManager.GetActiveScene().buildIndex)
+            {
+                this.moveSpeed = saveData.moveSpeed;
+                Debug.Log($"CharacterController: posición guardada del mapa {saveData.sceneIndex}; no se aplica en este mapa.");
+                return;
+            }
+
             this.moveSpeed = saveData.moveSpeed;
             this.lastPosition = new Vector3(saveData.lastPositionX, saveData.lastPositionY, saveData.lastPositionZ);
             this.hasLastPosition = true;
 
             // 🔥 Restauramos la posición del personaje
-            if (this.rb != null)
-            {
-                this.rb.position = this.lastPosition;
-            }
-            else
-            {
-                this.transform.position = this.lastPosition;
-            }
+            TeleportTo(this.lastPosition);
 
             // 🔥 Restauramos el SpriteRenderer del mapa
-            if (this.mapObject != null)
+            if (this.mapObject != null && !string.IsNullOrEmpty(saveData.mapSpriteName))
             {
                 var spriteRenderer = this.mapObject.GetComponent<SpriteRenderer>();
                 if (spriteRenderer != null)
@@ -229,5 +259,6 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
         public float lastPositionY;
         public float lastPositionZ;
         public string mapSpriteName;
+        public int sceneIndex;
     }
 }
