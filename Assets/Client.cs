@@ -79,7 +79,8 @@ public class Client : NetworkBehaviour
     public override void Spawned()
 {
     Debug.Log("Client(46).Spawned() called.");
-    activePlayerSceneIndex = 1;
+    if (HasStateAuthority)
+        activePlayerSceneIndex = 1; // solo el dueño: si no, se pisaba el mapa real de otro jugador
     DontDestroyOnLoad(gameObject);
     transform.SetParent(GameManager.Instance.clientHolder);
     gameObject.name = "Client " + GetComponent<NetworkObject>().Id.ToString();
@@ -250,7 +251,7 @@ public class Client : NetworkBehaviour
                 if (instance != null)
                 {
                     Debug.Log($"Client(184) Destroying previous instance: {instance}");
-                    Destroy(instance);
+                    RemoveHeroInstance(instance);
                 }
             }
             characterInstances.Clear();
@@ -372,6 +373,17 @@ public class Client : NetworkBehaviour
         Debug.LogError($"Client(287) Character prefab not found: {characterName}");
     }
 }
+
+    // Despawn avisa a los demás jugadores. Un Destroy normal solo borra la copia de este equipo
+    private void RemoveHeroInstance(GameObject instance)
+    {
+        NetworkObject heroObject = instance.GetComponent<NetworkObject>();
+
+        if (Runner != null && heroObject != null && heroObject.Id.IsValid && heroObject.HasStateAuthority)
+            Runner.Despawn(heroObject);
+        else
+            Destroy(instance);
+    }
 
     private IEnumerator AssignAuthorityWithTimeout(NetworkRunner networkRunner, NetworkObject newInstanceNetworkObject, NetworkObject clientNetworkObject)
     {

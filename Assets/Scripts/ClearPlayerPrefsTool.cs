@@ -10,7 +10,7 @@ public class ClearPlayerPrefsTool : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKey(KeyCode.LeftShift) && Input.GetKeyDown(KeyCode.F12))
+        if (Input.GetKey(KeyCode.LeftShift) && Input.GetKeyDown(KeyCode.P))
         {
             PlayerPrefs.DeleteAll();
             PlayerPrefs.Save();

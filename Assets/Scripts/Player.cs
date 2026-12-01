@@ -19,7 +19,8 @@ public class Player : NetworkBehaviour
     public Image manaBar;
 
     public string playerName = "King Delphi";
-    private TextMeshPro textMeshPro;
+    private TMP_Text textMeshPro; // etiqueta sobre la cabeza
+    private string accountDisplayName; // nombre de la cuenta de ESTE equipo
 
     public int experience;
     public int level;
@@ -78,6 +79,13 @@ public class Player : NetworkBehaviour
     [Networked]
     public NetworkId clientId {get; set;}
 
+    // Lo que los demás jugadores ven sobre la cabeza. Solo lo escribe el dueño del héroe
+    [Networked]
+    public int NetLevel {get; set;}
+
+    [Networked]
+    public NetworkString<_32> NetName {get; set;}
+
     public Client client;
     public bool isDead = false;
     private GameObject bloodEffectPanel; // Panel de sangre en pantalla
@@ -102,7 +110,9 @@ public class Player : NetworkBehaviour
     private void Awake()
     {
         playerName = GameManager.Instance.GetPlayerName();
-        textMeshPro = GetComponentInChildren<TextMeshPro>();
+        accountDisplayName = LimitName(playerName);
+        textMeshPro = FindNameLabel();
+        textMeshPro.richText = false; // un nombre no puede cambiar tamaño o color con etiquetas
 
         experience = 0;
 
@@ -162,7 +172,7 @@ public class Player : NetworkBehaviour
 
     private void Update()
     {
-        textMeshPro.text = "LVL " + level + " " + playerName;
+        UpdateNameLabel();
 
         if (Input.GetKeyDown(KeyCode.Q))
         {
@@ -176,6 +186,52 @@ public class Player : NetworkBehaviour
     }
 
     
+
+    // Usa la etiqueta que trae el texto de ejemplo "King Delphi"; si no hay, la primera como antes
+    private TMP_Text FindNameLabel()
+    {
+        foreach (TMP_Text label in GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (label.text != null && label.text.Replace(" ", "").ToLowerInvariant().Contains("kingdelphi"))
+                return label;
+        }
+        return GetComponentInChildren<TextMeshPro>();
+    }
+
+    private static string LimitName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return "";
+        return name.Length <= 24 ? name : name.Substring(0, 24);
+    }
+
+    private void UpdateNameLabel()
+    {
+        if (Object == null || !Object.Id.IsValid) return; // todavía no está en la red
+
+        if (HasStateAuthority)
+        {
+            // Mi héroe: publico mis datos para que los demás los vean
+            if (NetLevel != level) NetLevel = level;
+            if (NetName.ToString() != accountDisplayName) NetName = accountDisplayName;
+
+            textMeshPro.text = "LVL " + level + " " + accountDisplayName;
+        }
+        else
+        {
+            // Héroe de otro jugador: muestro lo que él publicó, no mis datos locales
+            textMeshPro.text = "LVL " + NetLevel + " " + NetName.ToString();
+        }
+    }
+
+    // Diagnóstico: lista los textos que trae el prefab del héroe
+    private void LogNameLabels()
+    {
+        foreach (TMP_Text label in GetComponentsInChildren<TMP_Text>(true))
+        {
+            Debug.Log($"ETIQUETA en {gameObject.name}: objeto '{label.name}' | texto '{label.text}' | " +
+                      $"activa {label.gameObject.activeInHierarchy} | la usa Player: {label == textMeshPro}");
+        }
+    }
 
     public void TakeDamage(int damageAmount)
     {
@@ -650,7 +706,11 @@ public class Player : NetworkBehaviour
     public override void Spawned()
     {
         Debug.Log("Player(445).Spawned() called. " + gameObject.name + " Spawned.");
-        sceneIndex = 1;
+        if (HasStateAuthority)
+        {
+            sceneIndex = 1; // solo el dueño escribe datos de red
+            LogNameLabels();
+        }
         DontDestroyOnLoad(gameObject);
         transform.SetParent(GameManager.Instance.characterHolder);
 

@@ -44,6 +44,7 @@ public class GameManager : MonoBehaviour
     private bool hasPendingEntry;
     private int pendingSceneIndex;
     private float portalLockUntil;
+    private float nextVisibilityCheck;
 
     /// <summary>Evita que dos portales se disparen seguidos mientras se cambia de mapa.</summary>
     public bool CanUsePortal => Time.unscaledTime >= portalLockUntil;
@@ -212,6 +213,13 @@ public class GameManager : MonoBehaviour
 
         private void Update()
     {
+        // El cambio de mapa de otro jugador puede llegar después del aviso: se revisa seguido
+        if (Time.unscaledTime >= nextVisibilityCheck)
+        {
+            nextVisibilityCheck = Time.unscaledTime + 0.25f;
+            RefreshPlayerVisibility(false);
+        }
+
         if (Input.GetKeyDown(KeyCode.V))
         {
             ToggleInventory();
@@ -380,32 +388,41 @@ public class GameManager : MonoBehaviour
     }
 
     public void DeactivatePlayersInScene()
-{
-    Debug.Log("GameManager(181).DeactivatePlayersInScene() called.");
-    foreach(Client client in clients)
     {
-        Player playerToDestroy = client.activePlayer;
+        Debug.Log("GameManager(181).DeactivatePlayersInScene() called.");
+        RefreshPlayerVisibility(true);
+    }
 
-        // Chequeo para evitar desactivar el jugador local
-        if (playerToDestroy.GetComponent<NetworkObject>().HasStateAuthority)
+    // Muestra a los otros jugadores solo si están en mi mismo mapa
+    private void RefreshPlayerVisibility(bool activateLocalHero)
+    {
+        clients.RemoveAll(c => c == null); // jugadores que ya se fueron
+
+        int mySceneIndex = SceneManager.GetActiveScene().buildIndex;
+
+        foreach (Client other in clients)
         {
-            // No desactivar el jugador local
-            playerToDestroy.gameObject.SetActive(true);
-        }
-        else
-        {
-            // Desactivar los demás jugadores
-            if (client.activePlayerSceneIndex == SceneManager.GetActiveScene().buildIndex)
+            if (other.Object == null || !other.Object.Id.IsValid) continue;
+
+            Player hero = other.activePlayer;
+            if (hero == null || hero.Object == null || !hero.Object.Id.IsValid) continue; // aún no llega o está cambiando
+
+            if (hero.HasStateAuthority)
             {
-                playerToDestroy.gameObject.SetActive(true);
+                // No desactivar el jugador local
+                if (activateLocalHero) hero.gameObject.SetActive(true);
+                continue;
             }
-            else
+
+            bool sameMap = other.activePlayerSceneIndex == mySceneIndex;
+            if (hero.gameObject.activeSelf != sameMap)
             {
-                playerToDestroy.gameObject.SetActive(false);
+                hero.gameObject.SetActive(sameMap);
+                Debug.Log($"VISIBILIDAD: {hero.gameObject.name} | su mapa {other.activePlayerSceneIndex} | " +
+                          $"mi mapa {mySceneIndex} | visible {sameMap}");
             }
         }
     }
-}
 
     public static string GetScene(int index)
     {
