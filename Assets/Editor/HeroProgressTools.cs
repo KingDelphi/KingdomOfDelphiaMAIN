@@ -34,6 +34,12 @@ public static class HeroProgressTools
         if (inventory != null) inventory.AddGold(500);
     }
 
+    [MenuItem("Tools/Delphia/Prueba/Ver bolsas pendientes guardadas")]
+    private static void VerBolsas()
+    {
+        Debug.Log(PendingBagStore.Describe());
+    }
+
     [MenuItem("Tools/Delphia/Prueba/Ver progreso guardado")]
     private static void Ver()
     {

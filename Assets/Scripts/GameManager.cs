@@ -47,6 +47,7 @@ public class GameManager : MonoBehaviour
     private float nextVisibilityCheck;
     private Player lastTavernHero;
     private Player lastPermadeathChecked;
+    private string bagsRestoredFor;
     private int lastTavernScene = -1;
 
     /// <summary>Evita que dos portales se disparen seguidos mientras se cambia de mapa.</summary>
@@ -228,6 +229,7 @@ public class GameManager : MonoBehaviour
             RefreshPlayerVisibility(false);
             TrackLastTavern();
             EnforcePermadeath();
+            RestorePendingBags();
         }
 
         if (Input.GetKeyDown(KeyCode.V))
@@ -395,6 +397,32 @@ public class GameManager : MonoBehaviour
 
         Debug.Log($"CAMBIO DE HÉROE: {heroName} está guardado en el mapa {savedScene}, posición {savedPosition}");
         ChangeScene(savedScene, savedPosition);
+    }
+
+    // Al entrar, vuelve a crear las bolsas de muerte que el jugador dejó sin recoger (si no han caducado)
+    private void RestorePendingBags()
+    {
+        if (player == null || player.Object == null || !player.Object.Id.IsValid || !player.HasStateAuthority) return;
+
+        string who = SaveLoadSystem.CleanServerName(serverName) + "|" + AccountName;
+        if (who == bagsRestoredFor) return; // una sola vez por entrada
+        bagsRestoredFor = who;
+
+        DeathSystem deathSystem = player.GetComponent<DeathSystem>();
+        if (deathSystem == null || player.Runner == null) return;
+
+        foreach (PendingBagStore.Record record in PendingBagStore.TakeValid())
+        {
+            byte[] payload;
+            try { payload = System.Convert.FromBase64String(record.payload); }
+            catch (System.Exception) { PendingBagStore.Remove(record.id); continue; }
+
+            bool ok = LootBag.SpawnOne(player.Runner, deathSystem.lootBagPrefab, payload, record.gold, record.sceneIndex,
+                                       record.backpack, new Vector3(record.x, record.y, record.z),
+                                       PendingBagStore.RemainingSeconds(record), record.id, false);
+
+            Debug.Log($"BOLSA restaurada: {record.id} | ok {ok}");
+        }
     }
 
     // Si el héroe activo ya murió para siempre (por ejemplo, al volver a entrar), queda muerto

@@ -10,7 +10,9 @@ using Fusion;
 /// </summary>
 public class LootBag : NetworkBehaviour
 {
-    private float despawnTime = 900f; // 15 minutos
+    public const float DefaultDespawnTime = 900f; // 15 minutos
+    private float despawnSeconds = DefaultDespawnTime; // solo lo usa el dueño de la bolsa
+    private string recordId;                           // solo lo usa el dueño de la bolsa
 
     public SpriteRenderer spriteRenderer;
     public Sprite defaultBackpackSprite;
@@ -34,7 +36,7 @@ public class LootBag : NetworkBehaviour
     {
         transform.position = WorldPosition; // en todos los jugadores
         ApplyBackpackSprite();
-        if (HasStateAuthority) StartCoroutine(DespawnAfter(despawnTime));
+        if (HasStateAuthority) StartCoroutine(DespawnAfter(despawnSeconds));
         RefreshVisibility();
     }
 
@@ -70,36 +72,74 @@ public class LootBag : NetworkBehaviour
 
         for (int i = 0; i < payloads.Count; i++)
         {
-            byte[] payload = payloads[i];
             int bagGold = i == 0 ? gold : 0; // el oro va en la primera bolsa
             Vector3 bagPosition = position + Vector3.right * (0.4f * i);
 
-            NetworkRunner.OnBeforeSpawned fill = (r, obj) =>
-            {
-                LootBag bag = obj.GetComponent<LootBag>();
-                if (bag != null) bag.Fill(payload, bagGold, sceneIndex, backpackName, bagPosition);
-            };
+            bool ok = SpawnOne(runner, prefabRef, payloads[i], bagGold, sceneIndex, backpackName,
+                               bagPosition, DefaultDespawnTime, System.Guid.NewGuid().ToString("N"), true);
 
-            NetworkObject spawned = prefabRef.IsValid
-                ? runner.Spawn(prefabRef, bagPosition, Quaternion.identity, runner.LocalPlayer, fill)
-                : runner.Spawn(fallbackPrefab, bagPosition, Quaternion.identity, runner.LocalPlayer, fill);
-
-            if (spawned == null)
+            if (!ok)
             {
                 Debug.LogError($"LootBag: no se pudo crear la bolsa {i + 1} de {payloads.Count}.");
                 if (i == 0) return false;
-                continue;
             }
-
-            Debug.Log($"BOLSA creada {i + 1}/{payloads.Count} | mapa {sceneIndex} | posición {bagPosition} | " +
-                      $"oro {bagGold} | bytes {payload.Length} | mochila {backpackName}");
         }
 
         return true;
     }
 
-    private void Fill(byte[] payload, int gold, int sceneIndex, string backpackName, Vector3 position)
+    /// <summary>
+    /// Crea UNA bolsa. Se usa al morir (saveRecord = true) y al restaurar bolsas guardadas (false:
+    /// su registro ya existe).
+    /// </summary>
+    public static bool SpawnOne(NetworkRunner runner, NetworkPrefabRef prefabRef, byte[] payload, int gold,
+                                int sceneIndex, string backpackName, Vector3 position,
+                                float despawnSeconds, string recordId, bool saveRecord)
     {
+        GameObject fallbackPrefab = null;
+        if (!prefabRef.IsValid)
+        {
+            fallbackPrefab = Resources.Load<GameObject>("Prefabs/LootBag");
+            if (fallbackPrefab == null) return false;
+        }
+
+        NetworkRunner.OnBeforeSpawned fill = (r, obj) =>
+        {
+            LootBag bag = obj.GetComponent<LootBag>();
+            if (bag != null) bag.Fill(payload, gold, sceneIndex, backpackName, position, despawnSeconds, recordId);
+        };
+
+        NetworkObject spawned = prefabRef.IsValid
+            ? runner.Spawn(prefabRef, position, Quaternion.identity, runner.LocalPlayer, fill)
+            : runner.Spawn(fallbackPrefab, position, Quaternion.identity, runner.LocalPlayer, fill);
+
+        if (spawned == null) return false;
+
+        if (saveRecord)
+        {
+            PendingBagStore.Add(new PendingBagStore.Record
+            {
+                id = recordId,
+                createdUtc = PendingBagStore.NowUtc(),
+                sceneIndex = sceneIndex,
+                x = position.x, y = position.y, z = position.z,
+                gold = gold,
+                backpack = backpackName,
+                payload = System.Convert.ToBase64String(payload)
+            });
+        }
+
+        Debug.Log($"BOLSA creada | mapa {sceneIndex} | posición {position} | oro {gold} | " +
+                  $"bytes {payload.Length} | mochila {backpackName} | dura {despawnSeconds:0} s");
+        return true;
+    }
+
+    private void Fill(byte[] payload, int gold, int sceneIndex, string backpackName, Vector3 position,
+                      float despawnSeconds, string recordId)
+    {
+        this.despawnSeconds = despawnSeconds;
+        this.recordId = recordId;
+
         PayloadLength = payload.Length;
         for (int i = 0; i < payload.Length; i++) Payload.Set(i, payload[i]);
 
@@ -186,6 +226,7 @@ public class LootBag : NetworkBehaviour
         if (Claimed) return;
 
         Claimed = true;
+        PendingBagStore.Remove(recordId); // ya no hay nada que restaurar si el dueño cierra el juego
         RPC_LootGranted(requester);
         StartCoroutine(DespawnAfter(2f)); // un respiro para que llegue el aviso
     }
@@ -236,6 +277,7 @@ public class LootBag : NetworkBehaviour
     private IEnumerator DespawnAfter(float seconds)
     {
         yield return new WaitForSeconds(seconds);
+        PendingBagStore.Remove(recordId); // se acabó su tiempo o ya la recogieron
         if (Object != null && Object.IsValid && Object.HasStateAuthority)
         {
             Runner.Despawn(Object);
