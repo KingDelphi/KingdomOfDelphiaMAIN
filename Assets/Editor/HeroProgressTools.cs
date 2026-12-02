@@ -26,6 +26,14 @@ public static class HeroProgressTools
         if (player != null) player.TakeDamage(player.currentHealth + 1);
     }
 
+    [MenuItem("Tools/Delphia/Prueba/Dar 500 de oro al heroe activo")]
+    private static void DarOro()
+    {
+        Player player = HeroeActivo();
+        PlayerInventory inventory = player != null ? player.GetComponent<PlayerInventory>() : null;
+        if (inventory != null) inventory.AddGold(500);
+    }
+
     [MenuItem("Tools/Delphia/Prueba/Ver progreso guardado")]
     private static void Ver()
     {

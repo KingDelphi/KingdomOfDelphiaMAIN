@@ -86,6 +86,10 @@ public class Player : NetworkBehaviour
     [Networked]
     public NetworkString<_32> NetName {get; set;}
 
+    // Lo publica el dueño del héroe: los demás jugadores no ven un héroe muerto de pie
+    [Networked]
+    public NetworkBool NetDead {get; set;}
+
     public Client client;
     public bool isDead = false;
     private GameObject bloodEffectPanel; // Panel de sangre en pantalla
@@ -215,6 +219,7 @@ public class Player : NetworkBehaviour
             // Mi héroe: publico mis datos para que los demás los vean
             if (NetLevel != level) NetLevel = level;
             if (NetName.ToString() != accountDisplayName) NetName = accountDisplayName;
+            if (NetDead != isDead) NetDead = isDead;
 
             textMeshPro.text = "LVL " + level + " " + accountDisplayName;
         }

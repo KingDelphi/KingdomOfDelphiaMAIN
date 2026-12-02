@@ -80,7 +80,8 @@ public class LootSystem : MonoBehaviour
                 lootInfoList.Add(lootInfo); // Agregar la información de loot a la lista
 
                 // Agregar la cantidad correcta de GearItem al inventario del jugador
-                PlayerInventory inventory = FindObjectOfType<PlayerInventory>();
+                PlayerInventory inventory = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
+                if (inventory == null) inventory = FindObjectOfType<PlayerInventory>();
                 for (int i = 0; i < quantity; i++)
                 {
                     GearItem gearItem = new GearItem(lootItem.itemName, ToInventoryRarity(lootItem.rarity), lootItem.hp, lootItem.mana, lootItem.movementSpeed,

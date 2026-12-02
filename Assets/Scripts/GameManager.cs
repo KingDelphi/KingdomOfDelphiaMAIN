@@ -484,7 +484,8 @@ public class GameManager : MonoBehaviour
                 continue;
             }
 
-            bool sameMap = other.activePlayerSceneIndex == mySceneIndex;
+            // Un héroe muerto no se ve: su bolsa queda en el lugar donde cayó
+            bool sameMap = other.activePlayerSceneIndex == mySceneIndex && !hero.NetDead;
             if (hero.gameObject.activeSelf != sameMap)
             {
                 hero.gameObject.SetActive(sameMap);
