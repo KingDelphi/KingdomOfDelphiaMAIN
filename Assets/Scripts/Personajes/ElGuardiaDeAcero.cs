@@ -84,6 +84,9 @@ public class ElGuardiaDeAcero : MonoBehaviour
         }
         foodSystem = GetComponent<FoodSystem>();
 
+        // Ritmo de progresión central (ver HeroProgression.cs): pisa maxLevel, desbloqueo y tabla de XP
+        HeroProgression.Apply(characterName, ref maxLevel, ref unlockNextCharacterLevel, ref experienceRequiredPerLevel);
+
         // Primero se recupera lo guardado y después se escucha la XP nueva
         LoadProgress();
         UpdateLevel();

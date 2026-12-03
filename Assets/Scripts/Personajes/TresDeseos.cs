@@ -62,7 +62,7 @@ public class TresDeseos : MonoBehaviour
         1423500, 1522600, 1626200, 1734400, 1847300, 1965000, 2087600, 2215200, 2347900, 2485800, 2629000, 2777600, 2931700, 3091400, 3256800,
         3428000, 3605100, 3788200, 3977400, 4172800, 4374500, 4582600, 4797200, 5018400, 5246300, 5481000, 5722600, 5971200, 6226900, 6489800,
         6760000, 7037600, 7322700, 7615400, 7915800, 8224000, 8540100, 8864200, 9196400, 9536800, 9885500, 10242600, 10608200, 10982400, 11365300,
-        11757000, 12157600, 12567200, 12985900, 13413800, 13851000, 14297600, 14753700, 15219400
+        11757000, 1217600, 12567200, 12985900, 13413800, 13851000, 14297600, 14753700, 15219400
     };
 
     private int currentLevel = 1;
@@ -90,6 +90,9 @@ public class TresDeseos : MonoBehaviour
             Debug.LogError(characterName + ": falta el componente Player en este GameObject.");
             return;
         }
+
+        // Ritmo de progresión central (ver HeroProgression.cs): pisa maxLevel, desbloqueo y tabla de XP
+        HeroProgression.Apply(characterName, ref maxLevel, ref unlockNextCharacterLevel, ref experienceRequiredPerLevel);
 
         // Primero se recupera lo guardado y después se escucha la XP nueva
         LoadProgress();

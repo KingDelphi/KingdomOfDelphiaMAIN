@@ -35,10 +35,10 @@ public static class HeroUnlocks
     // ================== REGLAS DE DESBLOQUEO ==================
     private static readonly Rule[] Rules =
     {
-        new Rule("Cerebrito",          "El Clerigo de la Cruz",    10),
-        new Rule("Esqueletico",        "El Soldado Bigotes",       10),
-        new Rule("Lobin",              "El Guardia de Acero",      10),
-        new Rule("La Momia Verdulera", "El Ninja de la Oscuridad", 10),
+        new Rule("Cerebrito",          "El Clerigo de la Cruz",    HeroProgression.UnlockLevel("Cerebrito", 10)),
+        new Rule("Esqueletico",        "El Soldado Bigotes",       HeroProgression.UnlockLevel("Esqueletico", 10)),
+        new Rule("Lobin",              "El Guardia de Acero",      HeroProgression.UnlockLevel("Lobin", 10)),
+        new Rule("La Momia Verdulera", "El Ninja de la Oscuridad", HeroProgression.UnlockLevel("La Momia Verdulera", 10)),
         // Rimbombante (Tres Deseos nivel 99 + misión) se agrega cuando exista.
     };
     // ==========================================================
