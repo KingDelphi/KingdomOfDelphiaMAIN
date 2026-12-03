@@ -7508,24 +7508,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ab7331f16214668aa062511ba2d0df, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 24
-  currentHealth: 24
+  maxHealth: 95
+  currentHealth: 95
   healthBar: {fileID: 4280809465421904778}
-  maxMana: 36
+  maxMana: 34
   currentMana: 0
   manaBar: {fileID: 5995301429827366530}
   playerName: El Clerigo de la Cruz
   experience: 0
   level: 0
   playerNameText: {fileID: 0}
-  initialHp: 24
-  initialMana: 36
+  initialHp: 95
+  initialMana: 34
   initialMovementSpeed: 0
   initialCriticalChance: 0
   initialCriticalBonus: 0
   initialPhysicalAttack: 0
   initialDemonAttack: 0
-  initialHollyAttack: 2
+  initialHollyAttack: 7
   initialPhysicalDefense: 0
   initialDemonDefense: 0
   initialHollyDefense: 0
@@ -7533,8 +7533,8 @@ MonoBehaviour:
   initialHpRegen: 0
   initialManaRegen: 0
   initialEffectDuration: 0
-  hp: 24
-  mana: 36
+  hp: 95
+  mana: 34
   movementSpeed: 0
   criticalChance: 0
   criticalBonus: 0
