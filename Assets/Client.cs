@@ -39,6 +39,14 @@ public class Client : NetworkBehaviour
         characterPrefabs["La Momia Verdulera"] = Resources.Load<GameObject>("Prefabs/La Momia Verdulera");
         characterPrefabs["Lobin"] = Resources.Load<GameObject>("Prefabs/Lobin");
 
+        // Héroes desbloqueables: solo se registran si su prefab existe en Resources/Prefabs
+        foreach (string hero in HeroUnlocks.UnlockableHeroes())
+        {
+            GameObject unlockablePrefab = Resources.Load<GameObject>("Prefabs/" + hero);
+            if (unlockablePrefab != null) characterPrefabs[hero] = unlockablePrefab;
+            else Debug.LogWarning("Client: todavía no existe el prefab 'Resources/Prefabs/" + hero + "' (no se podrá jugar aunque se desbloquee).");
+        }
+
     }
 
     public void ForceSpawnPlayer()
@@ -118,6 +126,18 @@ public class Client : NetworkBehaviour
         string lastHero = SaveLoadSystem.Instance != null
             ? SaveLoadSystem.Instance.GetLastHero(accountName)
             : "Tres Deseos";
+
+        // El último héroe es de la cuenta, no del servidor: si en ESTE servidor está bloqueado o muerto, no se usa
+        if (!string.IsNullOrEmpty(lastHero) && HeroUnlocks.IsKnownLocked(lastHero))
+        {
+            Debug.Log($"F B: '{lastHero}' está bloqueado en este servidor. Se usa Tres Deseos.");
+            lastHero = "Tres Deseos";
+        }
+        else if (!string.IsNullOrEmpty(lastHero) && gameManager != null && gameManager.isPermadeath && HeroPermadeath.IsDead(lastHero))
+        {
+            Debug.Log($"F B: '{lastHero}' está muerto en este servidor. Se usa Tres Deseos.");
+            lastHero = "Tres Deseos";
+        }
 
         if (!string.IsNullOrEmpty(lastHero) && characterPrefabs.ContainsKey(lastHero))
         {

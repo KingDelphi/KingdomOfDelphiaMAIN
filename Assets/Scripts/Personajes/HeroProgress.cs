@@ -88,6 +88,7 @@ public class HeroProgress
 
         progress = new HeroProgress(key, player);
         progress.HighestLevel = Mathf.Max(data.highestLevel, data.level);
+        progress.NotifyUnlocks();
         Debug.Log($"HeroProgress CARGADO: {key} | nivel {level} | XP del nivel {levelExperience} | XP total {player.experience}");
         return true;
     }
@@ -119,7 +120,23 @@ public class HeroProgress
         PlayerPrefs.SetString(key, JsonUtility.ToJson(data));
         PlayerPrefs.Save(); // Escribe a disco ya, sin esperar a salir del juego
 
+        NotifyUnlocks();
+
         Debug.Log($"HeroProgress GUARDADO: {key} | nivel {level} | XP del nivel {levelExperience} | XP total {data.totalExperience}");
+    }
+
+    /// <summary>Avisa a HeroUnlocks del nivel más alto de este héroe (puede desbloquear a otro).</summary>
+    private void NotifyUnlocks()
+    {
+        if (player == null) return;
+        HeroUnlocks.NotifyLevel(SaveLoadSystem.GetHeroNameFromObject(player.gameObject), HighestLevel);
+    }
+
+    /// <summary>Solo lectura: nivel más alto alcanzado por ese héroe (1 si nunca se ha jugado).</summary>
+    public static int GetSavedHighestLevel(string accountName, string cleanServerName, string heroName)
+    {
+        Data data = Read(BuildKey(accountName, cleanServerName, heroName));
+        return data != null ? Mathf.Max(data.level, data.highestLevel) : 1;
     }
 
     /// <summary>Solo lectura, para la vista previa de personajes. Sin guardado = nivel 1.</summary>

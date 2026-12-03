@@ -34,6 +34,19 @@ public static class HeroProgressTools
         if (inventory != null) inventory.AddGold(500);
     }
 
+    [MenuItem("Tools/Delphia/Prueba/Dar 1000 XP al heroe activo")]
+    private static void Dar1000()
+    {
+        Player player = HeroeActivo();
+        if (player != null) player.ReceiveExp(1000);
+    }
+
+    [MenuItem("Tools/Delphia/Prueba/Ver desbloqueos de heroes")]
+    private static void VerDesbloqueos()
+    {
+        Debug.Log(HeroUnlocks.Describe());
+    }
+
     [MenuItem("Tools/Delphia/Prueba/Ver bolsas pendientes guardadas")]
     private static void VerBolsas()
     {

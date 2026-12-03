@@ -45,6 +45,13 @@ public class LoginButton : MonoBehaviour
             return;
         }
 
+        // Un héroe bloqueado no se puede elegir
+        if (!HeroUnlocks.IsUnlocked(characterName))
+        {
+            Debug.Log($"DESBLOQUEOS: {characterName} todavía está bloqueado y no se puede elegir.");
+            return;
+        }
+
         // Un héroe muerto para siempre no se puede elegir
         if (gameManager.isPermadeath && HeroPermadeath.IsDead(characterName))
         {

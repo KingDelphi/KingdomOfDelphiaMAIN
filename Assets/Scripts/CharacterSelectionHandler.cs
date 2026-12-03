@@ -7,6 +7,7 @@ public class CharacterSelectionHandler : MonoBehaviour
     public static CharacterSelectionHandler Instance { get; private set; }
     private Dictionary<string, GameObject> characterImages = new Dictionary<string, GameObject>();
     private Dictionary<int, GameObject> characterShadows = new Dictionary<int, GameObject>();
+    private Dictionary<int, Color> originalShadowColors = new Dictionary<int, Color>(); // color de cada silueta antes de marcarla en rojo
 
     private void Awake()
     {
@@ -37,14 +38,54 @@ public class CharacterSelectionHandler : MonoBehaviour
 
     private void ApplyDeadHeroes()
     {
-        if (GameManager.Instance == null || !GameManager.Instance.isPermadeath) return;
+        if (GameManager.Instance == null) return;
 
         InitializeCharacterReferences(); // vuelve a leer el canvas por si cambió
+
+        // Primero los desbloqueos: los héroes desbloqueables se ven a color solo si ya se ganaron
+        HeroUnlocks.SyncFromProgress();
+        ApplyUnlockedHeroes();
+
+        if (!GameManager.Instance.isPermadeath) return;
 
         foreach (string hero in CharacterToShadowMap.Keys)
         {
             if (HeroPermadeath.IsDead(hero)) ApplyDeadVisual(hero);
         }
+    }
+
+    /// <summary>
+    /// Héroes desbloqueables: bloqueado = solo la silueta (la imagen a color apagada);
+    /// desbloqueado = la imagen a color encima de la silueta.
+    /// Solo toca a los héroes de las reglas de HeroUnlocks; los demás quedan como están.
+    /// </summary>
+    private void ApplyUnlockedHeroes()
+    {
+        foreach (string hero in HeroUnlocks.UnlockableHeroes())
+        {
+            if (!characterImages.TryGetValue(hero, out GameObject image) || image == null)
+            {
+                Debug.LogWarning("Selección: no se encontró la imagen a color de '" + hero + "'.");
+                continue;
+            }
+
+            bool unlocked = HeroUnlocks.IsUnlocked(hero);
+            if (image.activeSelf != unlocked) image.SetActive(unlocked);
+
+            // Al desbloquearse la silueta vuelve a su color normal (si antes estaba en rojo por permadeath en otro servidor)
+            if (unlocked && originalShadowColors.Count > 0)
+                RestoreShadowColor(hero);
+        }
+    }
+
+    private void RestoreShadowColor(string hero)
+    {
+        int shadowID = GetShadowID(hero);
+        if (!characterShadows.TryGetValue(shadowID, out GameObject shadow)) return;
+        if (!originalShadowColors.TryGetValue(shadowID, out Color color)) return;
+
+        Image shadowImage = shadow.GetComponent<Image>();
+        if (shadowImage != null) shadowImage.color = color;
     }
 
     private void InitializeCharacterReferences()
@@ -73,6 +114,10 @@ public class CharacterSelectionHandler : MonoBehaviour
                 if (int.TryParse(child.name.Replace("Character (", "").Replace(")", ""), out int id))
                 {
                     characterShadows[id] = child.gameObject;
+
+                    Image shadowImage = child.GetComponent<Image>();
+                    if (shadowImage != null && !originalShadowColors.ContainsKey(id))
+                        originalShadowColors[id] = shadowImage.color;
                 }
             }
             else

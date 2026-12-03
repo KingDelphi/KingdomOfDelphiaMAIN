@@ -136,6 +136,67 @@ public static class HeroGrowth
                     }
                 };
 
+            // PROVISIONAL: copia de Cerebrito, ajustar al balancear
+            case "El Clerigo de la Cruz":
+                return new Growth
+                {
+                    hp = 5, mana = 2, demonAttack = 30,
+                    movementSpeed = 0.005f, criticalChance = 0.00425f, criticalBonus = 0.004f, weight = -4.5f,
+                    extra = new[]
+                    {
+                        new Option(Stat.DemonAttack, 20, 1),
+                        new Option(Stat.DemonDefense, 35, 1),
+                        new Option(Stat.PhysicalDefense, 15, 1),
+                        new Option(Stat.Mana, 30, 2)
+                    }
+                };
+
+            // PROVISIONAL: copia de Esqueletico, ajustar al balancear
+            case "El Soldado Bigotes":
+                return new Growth
+                {
+                    hp = 6, mana = 1, physicalAttack = 30,
+                    movementSpeed = 0.005f, criticalChance = 0.004f, criticalBonus = 0.0035f, weight = -6f,
+                    extra = new[]
+                    {
+                        new Option(Stat.PhysicalAttack, 20, 1),
+                        new Option(Stat.PhysicalDefense, 20, 1),
+                        new Option(Stat.DemonDefense, 35, 1),
+                        new Option(Stat.Mana, 25, 2)
+                    }
+                };
+
+            // PROVISIONAL: copia de Lobin, ajustar al balancear
+            case "El Guardia de Acero":
+                return new Growth
+                {
+                    hp = 10, mana = 1, physicalAttack = 30, physicalDefense = 20,
+                    movementSpeed = 0.005f, criticalChance = 0.0025f, criticalBonus = 0.0025f, weight = -12f,
+                    extra = new[]
+                    {
+                        new Option(Stat.PhysicalAttack, 20, 1),
+                        new Option(Stat.PhysicalDefense, 25, 1),
+                        new Option(Stat.Hp, 30, 3),
+                        new Option(Stat.Mana, 25, 2)
+                    }
+                };
+
+            // PROVISIONAL: copia de La Momia Verdulera, ajustar al balancear
+            case "El Ninja de la Oscuridad":
+                return new Growth
+                {
+                    hp = 7, mana = 1, physicalAttack = 30,
+                    movementSpeed = 0.005f, criticalChance = 0.0045f, criticalBonus = 0.00425f, weight = -7.5f,
+                    extra = new[]
+                    {
+                        new Option(Stat.PhysicalAttack, 20, 1),
+                        new Option(Stat.PhysicalDefense, 25, 1),
+                        new Option(Stat.DemonDefense, 30, 1),
+                        new Option(Stat.Mana, 25, 2)
+                    }
+                };
+
+
             default:
                 return null;
         }

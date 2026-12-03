@@ -61,35 +61,40 @@ public class ElNinjaDeLaOscuridad : MonoBehaviour
     private int currentLevel = 1;
     private int currentExperience = 0;
 
+    // Guardado de nivel y XP (ver HeroProgress.cs)
+    private HeroProgress progress;
+    private bool progressResolved;
+
+    public int GetLevel()
+    {
+        return currentLevel;
+    }
+
+    private void UpdateLevel()
+    {
+        player.SetLevel(GetLevel());
+    }
+
     private void Start()
     {
-        player = FindObjectOfType<Player>(); // Busca el objeto con el script "Player"
-
-        // Suscribirse al evento OnAddExperience del script Player
-        if (player != null)
+        player = GetComponent<Player>(); // El Player de ESTE personaje (no el primero de la escena)
+        if (player == null)
         {
-            player.OnAddExperience += AddExperience;
+            Debug.LogError(characterName + ": falta el componente Player en este GameObject.");
+            return;
         }
-        
-        // Inicializar el personaje en el nivel 1
-        currentLevel = 1;
 
-        // Desbloquear el siguiente personaje si ya se alcanzó el nivel requerido
-        if (currentLevel >= unlockNextCharacterLevel && nextCharacter != null)
-        {
-            nextCharacter.SetActive(true);
-        }
+        // Primero se recupera lo guardado y después se escucha la XP nueva
+        LoadProgress();
+        UpdateLevel();
+
+        player.OnAddExperience += AddExperience;
+        player.OnDeathPenalty += HandleDeathPenalty;
     }
 
     private void Update()
     {
-        // Obtener la experiencia actual del script "Player" y hacer lo que sea necesario con ella
-        if (player != null)
-        {
-            int playerExperience = player.experience;
-            // Realiza las acciones necesarias con la experiencia del jugador obtenida
-            Debug.Log("La experiencia actual del jugador es: " + playerExperience);
-        }
+        if (!progressResolved) LoadProgress();
 
         // Vomit
         if (Input.GetKeyDown(KeyCode.Alpha1) && vomitTimer <= 0)
@@ -310,30 +315,13 @@ public class ElNinjaDeLaOscuridad : MonoBehaviour
         {
             currentLevel = level;
 
-            // Incrementar las estadísticas según las probabilidades y rangos de aumento
-            IncreaseStats(ref player.hp, hpIncreaseSettings);
-            IncreaseStats(ref player.mana, manaIncreaseSettings);
-            IncreaseStats(ref player.movementSpeed, movementSpeedIncreaseSettings);
-            IncreaseStats(ref player.criticalChance, criticalChanceIncreaseSettings);
-            IncreaseStats(ref player.criticalBonus, criticalBonusIncreaseSettings);
-            IncreaseStats(ref player.physicalAttack, physicalAttackIncreaseSettings);
-            IncreaseStats(ref player.demonAttack, demonAttackIncreaseSettings);
-            IncreaseStats(ref player.hollyAttack, hollyAttackIncreaseSettings);
-            IncreaseStats(ref player.physicalDefense, physicalDefenseIncreaseSettings);
-            IncreaseStats(ref player.demonDefense, demonDefenseIncreaseSettings);
-            IncreaseStats(ref player.hollyDefense, hollyDefenseIncreaseSettings);
-            IncreaseStats(ref player.weight, weightIncreaseSettings);
-            IncreaseStats(ref player.hpRegen, hpRegenIncreaseSettings);
-            IncreaseStats(ref player.manaRegen, manaRegenIncreaseSettings);
-            IncreaseStats(ref player.effectDuration, effectDurationIncreaseSettings);
-
+            // Stats según nivel + ADN (ver HeroGrowth.cs): sin tiradas, sin reroll
+            ApplyLevelStats();
             player.currentHealth = player.hp;
-            
-            // Desbloquear el siguiente personaje si se alcanzó el nivel requerido
-            if (currentLevel >= unlockNextCharacterLevel && nextCharacter != null)
-            {
-                nextCharacter.SetActive(true);
-            }
+            player.Heal(0);     // refresca la barra de vida
+            player.HealMana(0); // refresca la barra de maná
+
+            CheckUnlock();
 
             // Calcular la posición vertical del texto de nivel por encima del personaje
             Vector3 characterHeight = player.transform.localScale;
@@ -354,38 +342,126 @@ public class ElNinjaDeLaOscuridad : MonoBehaviour
 
             // Iniciar la corutina para animar la posición vertical del texto de nivel durante 1 segundo
             StartCoroutine(MoveLvlText(lvlTextObject, lvlTextPosition + Vector3.up));
-        }
-    }
 
-private void IncreaseStats<T>(ref T playerStat, StatIncreaseSettings<T> settings)
-    where T : struct
-{
-    if (UnityEngine.Random.value <= settings.probability)
-    {
-        float statIncreaseAmount = UnityEngine.Random.Range(settings.minIncreaseAmount, settings.maxIncreaseAmount + 1);
-        if (typeof(T) == typeof(int))
-        {
-            int roundedIncreaseAmount = Mathf.RoundToInt(statIncreaseAmount);
-            playerStat = (T)(object)((int)(object)playerStat + roundedIncreaseAmount);
-            Debug.Log("El jugador ha aumentado " + settings.statName + " en " + roundedIncreaseAmount + "!");
-        }
-        else if (typeof(T) == typeof(float))
-        {
-            playerStat = (T)(object)((float)(object)playerStat + statIncreaseAmount);
-            Debug.Log("El jugador ha aumentado " + settings.statName + " en " + statIncreaseAmount + "!");
-        }
-        else
-        {
-            throw new NotSupportedException("El tipo de dato no es compatible.");
+            UpdateLevel(); // muestra el nivel nuevo en la etiqueta y en la selección
         }
     }
-}
 
     public void AddExperience(int experience)
     {
         Debug.Log("AddExperience succesfully called.");
+        LoadProgress(); // por si todavía no se había cargado
         currentExperience += experience;
-        CheckLevelUp();
+
+        try
+        {
+            CheckLevelUp();
+        }
+        finally
+        {
+            // Se guarda en cada cambio de XP (también al morir), aunque fallara un efecto visual
+            SaveProgress();
+        }
+    }
+
+    // El desbloqueo real lo hace HeroUnlocks cuando HeroProgress guarda el nivel más alto.
+    // Aquí solo se enciende el objeto "nextCharacter" si este héroe tiene uno asignado (como antes).
+    private void CheckUnlock()
+    {
+        int highestLevel = progress != null ? Mathf.Max(progress.HighestLevel, currentLevel) : currentLevel;
+
+        if (highestLevel >= unlockNextCharacterLevel && nextCharacter != null)
+        {
+            nextCharacter.SetActive(true);
+        }
+    }
+
+    private void HandleDeathPenalty()
+    {
+        if (!player.HasStateAuthority) return; // solo el dueño del héroe aplica su penalización
+        LoadProgress(); // por si todavía no se había cargado
+
+        int levelBefore = currentLevel;
+        int lost = HeroDeathPenalty.Apply(experienceRequiredPerLevel, maxLevel, ref currentLevel, ref currentExperience);
+        player.LoseExperience(lost);
+
+        // Primero se guarda y después van los efectos. true = aquí sí se permite bajar de nivel
+        if (progress != null) progress.Save(currentLevel, currentExperience, true);
+
+        Debug.Log("MUERTE: " + characterName + " perdió " + lost + " XP | nivel " + levelBefore + " -> " + currentLevel +
+                  " | XP del nivel " + currentExperience);
+
+        if (currentLevel < levelBefore)
+        {
+            UpdateLevel();
+            ApplyLevelStats();
+            player.currentHealth = Mathf.Min(player.currentHealth, player.hp);
+            player.currentMana = Mathf.Min(player.currentMana, player.mana);
+            player.Heal(0);
+            player.HealMana(0);
+            ShowLevelDownText();
+        }
+    }
+
+    private void ShowLevelDownText()
+    {
+        if (lvlTextPrefab == null) return;
+
+        Vector3 textPosition = player.transform.position + Vector3.up * player.transform.localScale.y + new Vector3(0f, 2.5f, 0f);
+        GameObject textObject = Instantiate(lvlTextPrefab, textPosition, Quaternion.identity);
+
+        TextMeshPro text = textObject.GetComponent<TextMeshPro>();
+        if (text != null)
+        {
+            text.color = Color.red;
+            text.text = "¡" + characterName + " ha bajado al nivel " + currentLevel + "!";
+        }
+
+        StartCoroutine(MoveLvlText(textObject, textPosition + Vector3.up));
+    }
+
+    private void LoadProgress()
+    {
+        if (progressResolved || player == null) return;
+
+        progressResolved = HeroProgress.TryLoad(player, ref currentLevel, ref currentExperience, out progress);
+        if (!progressResolved) return;
+
+        UpdateLevel();
+
+        if (progress != null)
+        {
+            ApplyLevelStats();
+
+            // El héroe aparece con vida y maná completos
+            player.currentHealth = player.hp;
+            player.currentMana = player.mana;
+            player.Heal(0);
+            player.HealMana(0);
+
+            CheckUnlock();
+        }
+    }
+
+    private void ApplyLevelStats()
+    {
+        HeroGrowth.ApplyTo(player, currentLevel);
+    }
+
+    private void SaveProgress()
+    {
+        if (progress != null) progress.Save(currentLevel, currentExperience);
+    }
+
+    private void OnDestroy()
+    {
+        // Un héroe ya destruido no debe recibir XP ni sobrescribir el guardado
+        if (!ReferenceEquals(player, null))
+        {
+            player.OnAddExperience -= AddExperience;
+            player.OnDeathPenalty -= HandleDeathPenalty;
+        }
+        progress = null;
     }
 
     private void CheckLevelUp()

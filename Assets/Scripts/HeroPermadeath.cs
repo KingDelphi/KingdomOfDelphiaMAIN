@@ -28,14 +28,10 @@ public static class HeroPermadeath
         Debug.Log($"PERMADEATH guardada: {key}");
     }
 
-    /// <summary>Héroes que el jugador puede usar (los desbloqueados se sumarán en el commit 6).</summary>
+    /// <summary>Héroes que el jugador puede usar: iniciadores + desbloqueados (con prefab).</summary>
     public static IEnumerable<string> PlayableHeroes()
     {
-        Client client = GameManager.Instance != null ? GameManager.Instance.client : null;
-        if (client != null && client.characterPrefabs != null && client.characterPrefabs.Count > 0)
-            return client.characterPrefabs.Keys;
-
-        return StarterHeroes;
+        return HeroUnlocks.PlayableHeroes();
     }
 
     /// <summary>true si ya no queda ningún héroe vivo.</summary>
