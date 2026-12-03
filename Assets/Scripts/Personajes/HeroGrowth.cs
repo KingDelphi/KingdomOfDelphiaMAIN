@@ -136,22 +136,22 @@ public static class HeroGrowth
                     }
                 };
 
-            // PROVISIONAL: copia de Cerebrito, ajustar al balancear
+            // Crecimiento como Cerebrito, pero con ataque y defensa SAGRADOS (el Clerigo ataca con Holly)
             case "El Clerigo de la Cruz":
                 return new Growth
                 {
-                    hp = 5, mana = 2, demonAttack = 30,
+                    hp = 5, mana = 2, hollyAttack = 30,
                     movementSpeed = 0.005f, criticalChance = 0.00425f, criticalBonus = 0.004f, weight = -4.5f,
                     extra = new[]
                     {
-                        new Option(Stat.DemonAttack, 20, 1),
-                        new Option(Stat.DemonDefense, 35, 1),
+                        new Option(Stat.HollyAttack, 20, 1),
+                        new Option(Stat.HollyDefense, 35, 1),
                         new Option(Stat.PhysicalDefense, 15, 1),
                         new Option(Stat.Mana, 30, 2)
                     }
                 };
 
-            // PROVISIONAL: copia de Esqueletico, ajustar al balancear
+            // mismo crecimiento que Esqueletico
             case "El Soldado Bigotes":
                 return new Growth
                 {
@@ -166,7 +166,7 @@ public static class HeroGrowth
                     }
                 };
 
-            // PROVISIONAL: copia de Lobin, ajustar al balancear
+            // mismo crecimiento que Lobin
             case "El Guardia de Acero":
                 return new Growth
                 {
@@ -181,7 +181,7 @@ public static class HeroGrowth
                     }
                 };
 
-            // PROVISIONAL: copia de La Momia Verdulera, ajustar al balancear
+            // mismo crecimiento que La Momia Verdulera
             case "El Ninja de la Oscuridad":
                 return new Growth
                 {
