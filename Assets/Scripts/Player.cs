@@ -540,7 +540,7 @@ public class Player : NetworkBehaviour
 
         deathOptionsShown = true;
 
-        if (IsNormalDeathServer()) ui.ShowNormalDeath("You are Dead...", "Reaparecer en la taberna", Respawn);
+        if (IsNormalDeathServer()) ui.ShowNormalDeath("You are Dead...", "Return to the Tavern", Respawn);
         else ShowPermaDeathOptions(ui);
     }
 
@@ -553,9 +553,9 @@ public class Player : NetworkBehaviour
     private void ShowPermaDeathOptions(DeathUIManager ui)
     {
         if (HeroPermadeath.AllDead())
-            ui.ShowGameOver("Todos tus héroes han caído...");
+            ui.ShowGameOver("All your heroes have fallen...");
         else
-            ui.ShowPermaDeath("You are Dead...", "Elegir otro personaje", OpenCharacterSelector);
+            ui.ShowPermaDeath("You are Dead...", "Choose another character", OpenCharacterSelector);
     }
 
     // Abre la selección de personajes (los héroes muertos salen en rojo y bloqueados)

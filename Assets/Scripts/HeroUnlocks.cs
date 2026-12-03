@@ -96,7 +96,7 @@ public static class HeroUnlocks
             if (Unlock(rule.unlocked))
             {
                 Debug.Log($"DESBLOQUEO: '{rule.unlocked}' (por llegar '{unlockerHero}' al nivel {rule.level})");
-                UnlockToast.Show("¡Desbloqueaste a " + rule.unlocked + "!\nElígelo en la selección de personajes.");
+                UnlockToast.Show(rule.unlocked + " unlocked!\nSelect it on the character selection screen.");
             }
         }
     }

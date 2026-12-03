@@ -349,7 +349,7 @@ public class Cerebrito : MonoBehaviour
             lvlText.color = Color.white;
 
             // Mostrar el nivel en el texto
-            lvlText.text = ("¡" + characterName + " ha subido de nivel al nivel " + currentLevel + "!");
+            lvlText.text = (characterName + " reached level " + currentLevel + "!");
 
             // Iniciar la corutina para animar la posición vertical del texto de nivel durante 1 segundo
             StartCoroutine(MoveLvlText(lvlTextObject, lvlTextPosition + Vector3.up));
@@ -424,7 +424,7 @@ public class Cerebrito : MonoBehaviour
         if (text != null)
         {
             text.color = Color.red;
-            text.text = "¡" + characterName + " ha bajado al nivel " + currentLevel + "!";
+            text.text = characterName + " dropped to level " + currentLevel + "!";
         }
 
         StartCoroutine(MoveLvlText(textObject, textPosition + Vector3.up));

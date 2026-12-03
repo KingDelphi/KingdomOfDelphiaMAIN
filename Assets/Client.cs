@@ -151,6 +151,9 @@ public class Client : NetworkBehaviour
             Debug.Log("Fase B: fallback playerPrefab = Tres Deseos");
         }
 
+        // Aviso de ayuda para quien empieza (ver SwitchHeroHint.cs)
+        SwitchHeroHint.ShowIfNeeded(lastHero);
+
         if (playerPrefab != null)
         {
             // ----- FASE A: posición de ESE héroe -----

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Aviso en pantalla de unos segundos (por ejemplo "¡Desbloqueaste a ...!").
+/// Aviso en pantalla de unos segundos (por ejemplo "... unlocked!").
 /// Se crea solo al llamar Show(): no hay que agregarlo a ninguna escena ni prefab.
 /// Usa OnGUI para no depender de ningún Canvas.
 /// </summary>
