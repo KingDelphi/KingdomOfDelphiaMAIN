@@ -18,6 +18,8 @@ public static class CloudPrefs
 
     [Serializable] private class Row { public string key; public string kind; public string value; }
     [Serializable] private class RowList { public Row[] items; }
+    [Serializable] private class Rejected { public string key; public string reason; }
+    [Serializable] private class SaveResult { public int saved; public Rejected[] rejected; }
 
     private const int BatchSize = 50;
     private const float RetryDelay = 10f;
@@ -153,36 +155,52 @@ public static class CloudPrefs
             if (keys.Count >= BatchSize) break;
         }
 
-        var body = new StringBuilder("[");
+        // El servidor (funcion save_player_data) revisa cada dato antes de aceptarlo
+        var body = new StringBuilder("{\"p_rows\":[");
         for (int i = 0; i < keys.Count; i++)
         {
             if (i > 0) body.Append(',');
-            body.Append("{\"user_id\":\"").Append(SupabaseAuth.UserId)
-                .Append("\",\"key\":").Append(Quote(keys[i]))
+            body.Append("{\"key\":").Append(Quote(keys[i]))
                 .Append(",\"kind\":\"").Append(entries[i].kind)
                 .Append("\",\"value\":").Append(Quote(entries[i].value)).Append('}');
         }
-        body.Append(']');
+        body.Append("]}");
 
         long status = 0; string text = null; bool netError = false;
-        yield return SupabaseAuth.AuthedRequest("POST", "/rest/v1/player_data?on_conflict=user_id,key",
-            body.ToString(), "resolution=merge-duplicates,return=minimal",
+        yield return SupabaseAuth.AuthedRequest("POST", "/rest/v1/rpc/save_player_data",
+            body.ToString(), null,
             (s, t, n) => { status = s; text = t; netError = n; });
 
+        SaveResult result = null;
         if (!netError && status >= 200 && status < 300)
         {
+            try { result = JsonUtility.FromJson<SaveResult>(text); } catch (Exception) { }
+        }
+
+        if (result != null)
+        {
+            var rejectedKeys = new Dictionary<string, string>();
+            if (result.rejected != null)
+                foreach (Rejected rej in result.rejected)
+                    if (rej != null && !string.IsNullOrEmpty(rej.key)) rejectedKeys[rej.key] = rej.reason;
+
             for (int i = 0; i < keys.Count; i++)
             {
+                string why;
+                if (rejectedKeys.TryGetValue(keys[i], out why))
+                    Debug.LogWarning("CloudPrefs: el servidor RECHAZO '" + keys[i] + "': " + why);
+
                 Entry current;
                 // Si cambio mientras se subia, se queda pendiente con el valor nuevo
                 if (dirty.TryGetValue(keys[i], out current) && ReferenceEquals(current, entries[i]))
                 {
                     dirty.Remove(keys[i]);
+                    // Tambien si fue rechazado: asi no se reenvia el mismo valor una y otra vez
                     lastSynced[keys[i]] = entries[i].kind + ":" + entries[i].value;
                 }
             }
             SavePendingList();
-            Debug.Log("CloudPrefs: " + keys.Count + " dato(s) subidos.");
+            Debug.Log("CloudPrefs: " + result.saved + " dato(s) subidos.");
         }
         else
         {
