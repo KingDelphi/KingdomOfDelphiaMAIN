@@ -39,6 +39,12 @@ public class GameManager : MonoBehaviour
     public Player player;
     private List<GearItem> savedPlayerInventory;
     private int savedPlayerHealth;
+
+    // Vida y maná que el héroe llevaba al cambiar de mapa (ver ApplyVitalsOnArrival)
+    private Player carryHero;
+    private int carryHealth;
+    private int carryMana;
+    private bool carryValid;
     // Punto de llegada de un cambio de mapa. Se usa UNA sola vez y solo en el mapa de destino
     private Vector3 savedEntryPosition;
     private bool hasPendingEntry;
@@ -294,6 +300,7 @@ public class GameManager : MonoBehaviour
 
     private void LoadSceneWithEntry(int targetSceneIndex, Vector3 entryPosition, bool hasEntry)
     {
+        CaptureVitalsForSceneChange();
         savedEntryPosition = entryPosition;
         pendingSceneIndex = targetSceneIndex;
         hasPendingEntry = hasEntry; // el punto (0,0,0) también es un destino válido al reaparecer
@@ -316,6 +323,54 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Guarda la vida y el maná justo antes de cambiar de mapa (un muerto no guarda nada)
+    private void CaptureVitalsForSceneChange()
+    {
+        carryValid = false;
+        carryHero = null;
+        if (player == null || player.isDead || player.currentHealth <= 0) return;
+
+        carryHero = player;
+        carryHealth = player.currentHealth;
+        carryMana = player.currentMana;
+        carryValid = true;
+    }
+
+    // Al llegar a un mapa: en una taberna (zona segura) se cura todo; en cualquier otro mapa
+    // se conservan la vida y el maná que llevaba. Al entrar al juego o cambiar de héroe no hay
+    // nada guardado y todo funciona como antes (vida completa).
+    private void ApplyVitalsOnArrival(Player arriving)
+    {
+        bool carried = carryValid && ReferenceEquals(carryHero, arriving);
+        int health = carryHealth;
+        int mana = carryMana;
+        carryValid = false;
+        carryHero = null;
+
+        if (!carried)
+        {
+            arriving.currentHealth = arriving.hp;
+            return;
+        }
+
+        Vector3 unused;
+        bool isTavern = HeroTavern.TryGetSafePoint(SceneManager.GetActiveScene().buildIndex, out unused);
+
+        if (isTavern)
+        {
+            arriving.currentHealth = arriving.hp;
+            arriving.currentMana = arriving.mana;
+        }
+        else
+        {
+            arriving.currentHealth = Mathf.Clamp(health, 1, Mathf.Max(1, arriving.hp));
+            arriving.currentMana = Mathf.Clamp(mana, 0, Mathf.Max(0, arriving.mana));
+        }
+
+        arriving.Heal(0);     // refresca las barras
+        arriving.HealMana(0);
+    }
+
     public void SetupSceneForPlayer(Player _player)
     {
         Debug.Log("GameManager(132).SetupSceneForPlayer(_player) called. _player: " + _player);
@@ -331,7 +386,7 @@ public class GameManager : MonoBehaviour
         characterController.hasLastPosition = false;
         characterController.Initiate();
 
-        player.currentHealth = player.hp/*savedPlayerHealth*/;
+        ApplyVitalsOnArrival(_player);
 
         ApplyPendingEntry();
         SyncSceneIndex();
