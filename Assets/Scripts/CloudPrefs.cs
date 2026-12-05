@@ -19,7 +19,7 @@ public static class CloudPrefs
     [Serializable] private class Row { public string key; public string kind; public string value; }
     [Serializable] private class RowList { public Row[] items; }
     [Serializable] private class Rejected { public string key; public string reason; }
-    [Serializable] private class SaveResult { public int saved; public Rejected[] rejected; }
+    [Serializable] private class SaveResult { public int saved; public Rejected[] rejected; public Rejected[] warnings; }
 
     private const int BatchSize = 50;
     private const float RetryDelay = 10f;
@@ -179,6 +179,10 @@ public static class CloudPrefs
 
         if (result != null)
         {
+            if (result.warnings != null)
+                foreach (Rejected w in result.warnings)
+                    if (w != null) Debug.LogWarning("CloudPrefs: aviso del servidor sobre '" + w.key + "': " + w.reason);
+
             var rejectedKeys = new Dictionary<string, string>();
             if (result.rejected != null)
                 foreach (Rejected rej in result.rejected)
