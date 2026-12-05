@@ -90,6 +90,11 @@ public class Player : NetworkBehaviour
     [Networked]
     public NetworkBool NetDead {get; set;}
 
+    // Vida del héroe en milésimas (+1): 0 = todavía no publicada, 1..1001 = 0%..100%.
+    // La escribe solo el dueño del héroe; los demás jugadores la usan para dibujar su barra de vida.
+    [Networked]
+    public int NetHealth {get; set;}
+
     public Client client;
     public bool isDead = false;
     private GameObject bloodEffectPanel; // Panel de sangre en pantalla
@@ -177,6 +182,7 @@ public class Player : NetworkBehaviour
     private void Update()
     {
         UpdateNameLabel();
+        SyncHealthBar();
 
         if (isDead) return; // muerto: sin pociones
 
@@ -208,6 +214,33 @@ public class Player : NetworkBehaviour
     {
         if (string.IsNullOrEmpty(name)) return "";
         return name.Length <= 24 ? name : name.Substring(0, 24);
+    }
+
+    // Mi héroe publica su vida; el héroe de otro jugador dibuja la que él publicó
+    private void SyncHealthBar()
+    {
+        if (Object == null || !Object.Id.IsValid) return; // todavía no está en la red
+
+        if (HasStateAuthority)
+        {
+            int permille = hp > 0 ? Mathf.Clamp(Mathf.RoundToInt(1000f * currentHealth / hp), 0, 1000) : 1000;
+            if (NetHealth != permille + 1) NetHealth = permille + 1;
+            return;
+        }
+
+        if (NetHealth <= 0 || healthBar == null) return; // el dueño todavía no publicó nada
+
+        float ratio = (NetHealth - 1) / 1000f;
+        healthBar.fillAmount = ratio;
+
+        Color color;
+        if (ratio >= 0.8f) color = Color.green;
+        else if (ratio >= 0.3f) color = Color.yellow;
+        else if (ratio >= 0.1f) color = Color.red;
+        else color = Color.black;
+
+        healthBar.color = color;
+        if (textMeshPro != null) textMeshPro.color = color; // igual que en TakeDamage/Heal
     }
 
     private void UpdateNameLabel()
