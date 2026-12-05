@@ -17612,8 +17612,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   attackCooldown: 1.8
   attackRange: 2
-  attackDamageMin: 14
-  attackDamageMax: 36
+  attackDamageMin: 8
+  attackDamageMax: 21
   attackHitChance: 0.85
   criticalHitChance: 0.2
   attackHitEffect: {fileID: 8531847422821001841, guid: 0a3d68dbaa74a4075b93a7c95124a973, type: 3}
@@ -17635,10 +17635,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4250d3dd195a14ee19f4fa2ce2280cb6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 80
+  maxHealth: 56
   currentHealth: 0
-  physicalDefense: 18
-  demonDefense: 18
+  physicalDefense: 11
+  demonDefense: 11
   hollyDefense: 0
   healthBar: {fileID: 3824386259256584312}
   monsterName: Weakened Destroyer
