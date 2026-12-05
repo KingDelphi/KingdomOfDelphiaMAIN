@@ -82,6 +82,14 @@ public class LootSystem : MonoBehaviour
                 // Agregar la cantidad correcta de GearItem al inventario del jugador
                 PlayerInventory inventory = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
                 if (inventory == null) inventory = FindObjectOfType<PlayerInventory>();
+
+                // El oro va al contador de oro del jugador (el que se gasta en la tienda), no al inventario como item
+                if (lootItem.itemName == "Gold" && inventory != null)
+                {
+                    inventory.AddGold(quantity);
+                    continue;
+                }
+
                 for (int i = 0; i < quantity; i++)
                 {
                     GearItem gearItem = new GearItem(lootItem.itemName, ToInventoryRarity(lootItem.rarity), lootItem.hp, lootItem.mana, lootItem.movementSpeed,
