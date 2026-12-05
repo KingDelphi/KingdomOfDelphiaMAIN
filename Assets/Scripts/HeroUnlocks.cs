@@ -168,7 +168,7 @@ public static class HeroUnlocks
         if (list.Contains(heroName)) return false;
 
         list.Add(heroName);
-        PlayerPrefs.SetString(key, string.Join(Separator.ToString(), list));
+        CloudPrefs.SetString(key, string.Join(Separator.ToString(), list));
         PlayerPrefs.Save(); // ya, sin esperar a cerrar el juego
         return true;
     }

@@ -17,11 +17,14 @@ public static class SupabaseAuth
     public static string Username { get; private set; }
     public static string AccessToken { get; private set; }
     public static string RefreshToken { get; private set; }
+    private static float tokenExpiresAt;   // momento (Time.realtimeSinceStartup) en que conviene renovar el token
+    private static bool refreshing;
     public static bool IsLoggedIn { get { return !string.IsNullOrEmpty(AccessToken) && !string.IsNullOrEmpty(UserId); } }
 
     public static void SignOut()
     {
         UserId = null; Email = null; Username = null; AccessToken = null; RefreshToken = null;
+        tokenExpiresAt = 0f;
     }
 
     public class AuthResult
@@ -35,11 +38,12 @@ public static class SupabaseAuth
     [Serializable] private class UserInfo { public string id; public string email; }
     [Serializable] private class AuthResponse
     {
-        public string access_token; public string refresh_token; public UserInfo user;
+        public string access_token; public string refresh_token; public int expires_in; public UserInfo user;
         public string id; public string email;                 // el registro sin sesion devuelve el usuario aqui
         public string msg; public string message; public string error_code;
         public string error; public string error_description;
     }
+    [Serializable] private class RefreshBody { public string refresh_token; }
     [Serializable] private class SignInBody { public string email; public string password; }
     [Serializable] private class SignUpData { public string username; }
     [Serializable] private class SignUpBody { public string email; public string password; public SignUpData data; }
@@ -79,7 +83,7 @@ public static class SupabaseAuth
 
     // ===== Peticion generica =====
     private static IEnumerator Send(string method, string path, string jsonBody, bool withUserToken,
-                                    Action<long, string, bool> done)
+                                    Action<long, string, bool> done, string prefer = null)
     {
         using (var request = new UnityWebRequest(SupabaseConfig.ProjectUrl + path, method))
         {
@@ -92,6 +96,7 @@ public static class SupabaseAuth
             request.SetRequestHeader("apikey", SupabaseConfig.PublishableKey);
             if (withUserToken && !string.IsNullOrEmpty(AccessToken))
                 request.SetRequestHeader("Authorization", "Bearer " + AccessToken);
+            if (!string.IsNullOrEmpty(prefer)) request.SetRequestHeader("Prefer", prefer);
             request.timeout = 15;
 
             yield return request.SendWebRequest();
@@ -212,6 +217,7 @@ public static class SupabaseAuth
         Email = email;
         AccessToken = response.access_token;
         RefreshToken = response.refresh_token;
+        SetExpiry(response.expires_in);
 
         if (string.IsNullOrEmpty(UserId))
         {
@@ -241,6 +247,75 @@ public static class SupabaseAuth
 
         Username = username;
         done(new AuthResult { ok = true });
+    }
+
+    private static void SetExpiry(int expiresInSeconds)
+    {
+        // Se renueva 60 s antes de que venza (si el servidor no dice, se asume 1 hora)
+        int seconds = expiresInSeconds > 120 ? expiresInSeconds : 3600;
+        tokenExpiresAt = Time.realtimeSinceStartup + seconds - 60f;
+    }
+
+    /// <summary>Renueva el token de acceso con el refresh token. done(true) si hay sesion valida.</summary>
+    public static IEnumerator RefreshSession(Action<bool> done)
+    {
+        if (refreshing)
+        {
+            while (refreshing) yield return null;
+            done(IsLoggedIn);
+            yield break;
+        }
+
+        if (string.IsNullOrEmpty(RefreshToken)) { done(false); yield break; }
+
+        refreshing = true;
+        string body = JsonUtility.ToJson(new RefreshBody { refresh_token = RefreshToken });
+        long status = 0; string text = null; bool netError = false;
+        yield return Send("POST", "/auth/v1/token?grant_type=refresh_token", body, false,
+            (s, t, n) => { status = s; text = t; netError = n; });
+
+        bool ok = false;
+        if (!netError && status == 200)
+        {
+            AuthResponse response = null;
+            try { response = JsonUtility.FromJson<AuthResponse>(text); } catch (Exception) { }
+            if (response != null && !string.IsNullOrEmpty(response.access_token))
+            {
+                AccessToken = response.access_token;
+                if (!string.IsNullOrEmpty(response.refresh_token)) RefreshToken = response.refresh_token;
+                SetExpiry(response.expires_in);
+                ok = true;
+            }
+        }
+
+        refreshing = false;
+        done(ok);
+    }
+
+    /// <summary>
+    /// Peticion con la sesion del jugador. Renueva el token solo si hace falta y reintenta una vez.
+    /// done(status, texto, errorDeRed)
+    /// </summary>
+    public static IEnumerator AuthedRequest(string method, string path, string jsonBody, string prefer,
+                                            Action<long, string, bool> done)
+    {
+        if (!IsLoggedIn) { done(401, "", false); yield break; }
+
+        if (Time.realtimeSinceStartup >= tokenExpiresAt)
+            yield return RefreshSession(ok => { });
+
+        long status = 0; string text = null; bool netError = false;
+        yield return Send(method, path, jsonBody, true, (s, t, n) => { status = s; text = t; netError = n; }, prefer);
+
+        if (!netError && status == 401)
+        {
+            bool refreshed = false;
+            yield return RefreshSession(ok => refreshed = ok);
+            if (refreshed)
+                yield return Send(method, path, jsonBody, true, (s, t, n) => { status = s; text = t; netError = n; }, prefer);
+        }
+
+        done(status, text, netError);
     }
 
     private static AuthResult Fail(string message)

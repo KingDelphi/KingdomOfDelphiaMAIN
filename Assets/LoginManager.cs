@@ -127,7 +127,7 @@ public class LoginManager : MonoBehaviour
             yield break;
         }
 
-        EnterGame();
+        yield return EnterGameRoutine();
     }
 
     private IEnumerator LoginRoutine()
@@ -145,15 +145,28 @@ public class LoginManager : MonoBehaviour
             yield break;
         }
 
-        EnterGame();
+        yield return EnterGameRoutine();
     }
 
-    // Sesion iniciada: se guarda el correo (nunca la contraseña) y se conecta al servidor de juego
-    private void EnterGame()
+    // Sesion iniciada: se baja el progreso de la nube y se conecta al servidor de juego
+    private IEnumerator EnterGameRoutine()
     {
         PlayerPrefs.SetString(LastEmailKey, SupabaseAuth.Email);
         PlayerPrefs.Save();
         passwordInput.text = "";
+
+        ShowFeedback("Loading your progress...", false);
+        bool cloudOk = false;
+        yield return CloudPrefs.SyncOnLogin(ok => cloudOk = ok);
+
+        if (!cloudOk)
+        {
+            // Sin leer la nube no se entra: se podria pisar el progreso guardado con uno vacio
+            ShowFeedback("Could not load your progress. Please try again.", true);
+            SetBusy(false);
+            yield break;
+        }
+
         ShowFeedback("", false);
 
         // Mostrar la pantalla de carga si está disponible

@@ -27,7 +27,7 @@ public static class SwitchHeroHint
             int shown = PlayerPrefs.GetInt(key, 0);
             if (shown >= MaxTimes) return;
 
-            PlayerPrefs.SetInt(key, shown + 1);
+            CloudPrefs.SetInt(key, shown + 1);
             PlayerPrefs.Save();
             UnlockToast.Show(Message);
         }

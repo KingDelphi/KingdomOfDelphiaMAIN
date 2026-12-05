@@ -13,6 +13,8 @@ public class SaveLoadSystem : MonoBehaviour
     public string currentPlayerName;
     private List<ISaveable> saveables = new List<ISaveable>();
     private bool initialLoadComplete = false;
+    /// <summary>true cuando ya se aplicó el guardado al héroe (antes de eso NO se debe guardar).</summary>
+    public bool InitialLoadComplete { get { return initialLoadComplete; } }
     private const string BetaTesterName = "BetaTester";
     private const string BetaTesterServer = "Testia";
     public string serverName;
@@ -96,7 +98,7 @@ public class SaveLoadSystem : MonoBehaviour
     public void SetLastHero(string accountName, string heroName)
     {
         if (string.IsNullOrEmpty(accountName) || string.IsNullOrEmpty(heroName)) return;
-        PlayerPrefs.SetString("LastHero_" + accountName, heroName);
+        CloudPrefs.SetString("LastHero_" + accountName, heroName);
         PlayerPrefs.Save();
         Debug.Log($"SaveLoadSystem: LastHero for '{accountName}' = '{heroName}'");
     }
@@ -154,7 +156,7 @@ public class SaveLoadSystem : MonoBehaviour
 
             string key = BuildSaveKey(saveable.GetType().FullName, cleanServerName, playerName, heroName);
             string json = JsonUtility.ToJson(saveable.SaveState());
-            PlayerPrefs.SetString(key, json);
+            CloudPrefs.SetString(key, json);
             Debug.Log($"Saving data for key: {key}, JSON: {json}");
         }
 
@@ -162,8 +164,8 @@ public class SaveLoadSystem : MonoBehaviour
         string currentSceneName = SceneManager.GetActiveScene().name;
 
         // Escena por cuenta + héroe (Fase A ampliada)
-        PlayerPrefs.SetInt("SavedSceneIndex_" + playerName + "_" + currentHero, currentSceneIndex);
-        PlayerPrefs.SetInt("SavedSceneIndex_" + playerName, currentSceneIndex); // compat
+        CloudPrefs.SetInt("SavedSceneIndex_" + playerName + "_" + currentHero, currentSceneIndex);
+        CloudPrefs.SetInt("SavedSceneIndex_" + playerName, currentSceneIndex); // compat
         PlayerPrefs.Save();
 
         Debug.LogWarning($"✔️ Game Saved | Account: {playerName} | Hero: {currentHero} | Server: {cleanServerName} | Map: {currentSceneName}");

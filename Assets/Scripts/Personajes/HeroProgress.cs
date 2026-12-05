@@ -117,7 +117,7 @@ public class HeroProgress
             highestLevel = HighestLevel
         };
 
-        PlayerPrefs.SetString(key, JsonUtility.ToJson(data));
+        CloudPrefs.SetString(key, JsonUtility.ToJson(data));
         PlayerPrefs.Save(); // Escribe a disco ya, sin esperar a salir del juego
 
         NotifyUnlocks();

@@ -23,7 +23,7 @@ public static class HeroPermadeath
         string key = Key(heroName);
         if (key == null) return;
 
-        PlayerPrefs.SetInt(key, 1);
+        CloudPrefs.SetInt(key, 1);
         PlayerPrefs.Save(); // ya, sin esperar a cerrar el juego: cerrar el juego no salva al héroe
         Debug.Log($"PERMADEATH guardada: {key}");
     }

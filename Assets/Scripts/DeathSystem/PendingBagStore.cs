@@ -131,7 +131,7 @@ public static class PendingBagStore
 
     private static void Save(string key, RecordList list)
     {
-        PlayerPrefs.SetString(key, JsonUtility.ToJson(list));
+        CloudPrefs.SetString(key, JsonUtility.ToJson(list));
         PlayerPrefs.Save();
     }
 }

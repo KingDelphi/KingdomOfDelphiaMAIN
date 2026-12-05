@@ -35,7 +35,7 @@ public static class HeroTavern
         string key = Key(hero);
         if (key == null || PlayerPrefs.GetInt(key, -1) == sceneIndex) return;
 
-        PlayerPrefs.SetInt(key, sceneIndex);
+        CloudPrefs.SetInt(key, sceneIndex);
         PlayerPrefs.Save();
         Debug.Log($"TABERNA guardada: {key} = mapa {sceneIndex}");
     }
