@@ -283,6 +283,39 @@ public class SaveLoadSystem : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Coloca a un heroe (que no esta en escena) en su ultima taberna: reescribe su mapa y posicion guardados.
+    /// Se usa al revivirlo con un Life Scroll.
+    /// </summary>
+    public void PlaceHeroAtTavern(string heroName)
+    {
+        if (string.IsNullOrEmpty(heroName)) return;
+
+        string accountName = currentPlayerName;
+        if (string.IsNullOrEmpty(accountName) && GameManager.Instance != null)
+            accountName = GameManager.Instance.GetPlayerName();
+        if (string.IsNullOrEmpty(accountName)) return;
+
+        string cleanServerName = CleanServerName(serverName);
+        if (string.IsNullOrEmpty(cleanServerName) && GameManager.Instance != null)
+            cleanServerName = CleanServerName(GameManager.Instance.GetServerName());
+
+        int tavern = HeroTavern.GetLast(heroName);
+        Vector3 point = HeroTavern.GetSafePoint(tavern);
+
+        var location = ReadHeroLocation(accountName, heroName) ?? new CharacterController.CharacterControllerSaveData();
+        location.sceneIndex = tavern;
+        location.lastPositionX = point.x;
+        location.lastPositionY = point.y;
+        location.lastPositionZ = point.z;
+
+        string key = BuildSaveKey(typeof(CharacterController).FullName, cleanServerName, accountName, heroName);
+        CloudPrefs.SetString(key, JsonUtility.ToJson(location));
+        CloudPrefs.SetInt("SavedSceneIndex_" + accountName + "_" + heroName, tavern);
+        PlayerPrefs.Save();
+        Debug.Log($"Life Scroll: {heroName} reaparecera en la taberna {tavern} {point}");
+    }
+
     public int GetSavedSceneIndex(string playerName)
     {
         return GetSavedHeroScene(playerName, GetLastHero(playerName));

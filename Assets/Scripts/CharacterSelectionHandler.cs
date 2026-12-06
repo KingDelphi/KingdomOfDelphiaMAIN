@@ -1,6 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Events;
+using TMPro;
+using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 public class CharacterSelectionHandler : MonoBehaviour
 {
@@ -8,6 +12,15 @@ public class CharacterSelectionHandler : MonoBehaviour
     private Dictionary<string, GameObject> characterImages = new Dictionary<string, GameObject>();
     private Dictionary<int, GameObject> characterShadows = new Dictionary<int, GameObject>();
     private Dictionary<int, Color> originalShadowColors = new Dictionary<int, Color>(); // color de cada silueta antes de marcarla en rojo
+
+    // Life Scroll: panel de confirmacion que se crea por codigo (no hay que armar nada en la escena)
+    private GameObject revivePanel;
+    private TextMeshProUGUI reviveText;
+    private Button reviveConfirmButton;
+    private Button reviveCloseButton;
+    private TextMeshProUGUI reviveCloseLabel;
+    private string pendingHero;
+    private bool reviveBusy;
 
     private void Awake()
     {
@@ -154,10 +167,217 @@ public class CharacterSelectionHandler : MonoBehaviour
             if (shadowImage != null)
             {
                 shadowImage.color = Color.red;
+                MakeRevivable(shadow, shadowImage, characterName);
             }
         }
 
         Debug.Log($"PermaDeath aplicado a {characterName} (Sombra {shadowID})");
+    }
+
+    // ------------------------------------------------------------------
+    // Life Scroll: tocar un heroe en rojo para revivirlo
+    // ------------------------------------------------------------------
+
+    private static readonly string[] RevivableHeroes =
+    {
+        "Tres Deseos", "Esqueletico", "Lobin", "La Momia Verdulera", "Cerebrito",
+        "El Clerigo de la Cruz", "El Soldado Bigotes", "El Guardia de Acero", "El Ninja de la Oscuridad"
+    };
+
+    private void MakeRevivable(GameObject shadow, Image shadowImage, string heroName)
+    {
+        if (!RevivableHeroes.Contains(heroName)) return;
+
+        shadowImage.raycastTarget = true;
+        Button button = shadow.GetComponent<Button>();
+        if (button == null) button = shadow.AddComponent<Button>();
+        button.transition = Selectable.Transition.None; // para que no cambie el rojo
+        button.targetGraphic = shadowImage;
+        button.onClick.RemoveAllListeners();
+        string hero = heroName;
+        button.onClick.AddListener(() => OnDeadHeroClicked(hero));
+    }
+
+    private void ApplyAliveVisual(string heroName)
+    {
+        if (characterImages.TryGetValue(heroName, out GameObject image) && image != null)
+        {
+            bool shouldShow = !HeroUnlocks.UnlockableHeroes().Contains(heroName) || HeroUnlocks.IsUnlocked(heroName);
+            image.SetActive(shouldShow);
+        }
+
+        int shadowID = GetShadowID(heroName);
+        if (characterShadows.TryGetValue(shadowID, out GameObject shadow) && shadow != null)
+        {
+            RestoreShadowColor(heroName);
+            Button button = shadow.GetComponent<Button>();
+            if (button != null) Destroy(button);
+        }
+    }
+
+    private void OnDeadHeroClicked(string heroName)
+    {
+        if (reviveBusy) return;
+        pendingHero = heroName;
+        EnsureRevivePanel();
+        revivePanel.SetActive(true);
+        revivePanel.transform.SetAsLastSibling();
+        reviveConfirmButton.gameObject.SetActive(false);
+        SetCloseLabel("Close");
+        reviveText.text = heroName + "\nChecking your Life Scrolls...";
+        StartCoroutine(LoadScrollInfo(heroName));
+    }
+
+    private IEnumerator LoadScrollInfo(string heroName)
+    {
+        bool ok = false; int balance = 0; string expiry = "";
+        yield return LifeScrollApi.GetInfo((o, b, e) => { ok = o; balance = b; expiry = e; });
+
+        if (pendingHero != heroName || !revivePanel.activeSelf) yield break;
+
+        if (!ok)
+        {
+            reviveText.text = heroName + "\nCould not reach the server. Please try again.";
+        }
+        else if (balance <= 0)
+        {
+            reviveText.text = heroName + " has fallen.\nYou have no Life Scrolls.";
+        }
+        else
+        {
+            string until = string.IsNullOrEmpty(expiry) ? "" : " (next one expires " + expiry + ")";
+            reviveText.text = "Revive " + heroName + "?\nThis uses 1 Life Scroll.\nYou have " + balance + until + ".";
+            reviveConfirmButton.gameObject.SetActive(true);
+            SetCloseLabel("Cancel");
+        }
+    }
+
+    private void OnReviveConfirm()
+    {
+        if (reviveBusy || string.IsNullOrEmpty(pendingHero)) return;
+        StartCoroutine(ReviveRoutine(pendingHero));
+    }
+
+    private IEnumerator ReviveRoutine(string heroName)
+    {
+        reviveBusy = true;
+        reviveConfirmButton.gameObject.SetActive(false);
+        reviveCloseButton.gameObject.SetActive(false);
+        reviveText.text = "Reviving " + heroName + "...";
+
+        // Que el servidor ya sepa que murio (por si la muerte aun no se habia subido)
+        yield return CloudPrefs.UploadNow();
+
+        string server = SaveLoadSystem.CleanServerName(GameManager.Instance != null ? GameManager.Instance.serverName : null);
+        bool ok = false; string error = ""; int left = 0;
+        yield return LifeScrollApi.UseScroll(server, heroName, (o, e, l) => { ok = o; error = e; left = l; });
+
+        if (ok)
+        {
+            HeroPermadeath.Revive(heroName);                        // quita la marca aqui
+            if (SaveLoadSystem.Instance != null)
+                SaveLoadSystem.Instance.PlaceHeroAtTavern(heroName); // reaparece en su ultima taberna
+            ApplyAliveVisual(heroName);
+            ReviveIfActiveHero(heroName);
+            reviveText.text = heroName + " is back!\nThey will wake up at their last tavern.\nLife Scrolls left: " + left;
+        }
+        else if (error == "no_scrolls") reviveText.text = "You have no Life Scrolls.";
+        else if (error == "not_dead") reviveText.text = heroName + " is not dead on the server.\nPlease try again in a moment.";
+        else reviveText.text = "Could not revive " + heroName + ".\nPlease try again.";
+
+        reviveCloseButton.gameObject.SetActive(true);
+        SetCloseLabel("Close");
+        reviveBusy = false;
+    }
+
+    // Si el heroe revivido es el que acaba de morir (sigue en escena), lo levanta en su taberna
+    private void ReviveIfActiveHero(string heroName)
+    {
+        if (GameManager.Instance == null) return;
+        foreach (Player p in FindObjectsOfType<Player>())
+        {
+            if (p == null || !p.isDead) continue;
+            if (p.Object == null || !p.Object.Id.IsValid || !p.HasStateAuthority) continue;
+            if (SaveLoadSystem.GetHeroNameFromObject(p.gameObject) != heroName) continue;
+
+            GameManager.Instance.RespawnAtTavern(p);
+            return;
+        }
+    }
+
+    private void CloseRevivePanel()
+    {
+        if (reviveBusy) return;
+        pendingHero = null;
+        if (revivePanel != null) revivePanel.SetActive(false);
+    }
+
+    private void SetCloseLabel(string label)
+    {
+        if (reviveCloseLabel != null) reviveCloseLabel.text = label;
+    }
+
+    private void EnsureRevivePanel()
+    {
+        if (revivePanel != null) return;
+
+        Transform canvasTransform = transform;
+        CharacterSelectorButton selector = FindObjectOfType<CharacterSelectorButton>(true);
+        if (selector != null && selector.characterSelectionCanvas != null)
+            canvasTransform = selector.characterSelectionCanvas.transform;
+
+        revivePanel = new GameObject("LifeScrollPanel", typeof(RectTransform), typeof(Image));
+        revivePanel.transform.SetParent(canvasTransform, false);
+        RectTransform rect = revivePanel.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(560f, 300f);
+        revivePanel.GetComponent<Image>().color = new Color(0.07f, 0.07f, 0.09f, 0.97f);
+
+        GameObject textObject = new GameObject("Message", typeof(RectTransform));
+        textObject.transform.SetParent(revivePanel.transform, false);
+        RectTransform textRect = textObject.GetComponent<RectTransform>();
+        textRect.anchorMin = new Vector2(0f, 0.3f);
+        textRect.anchorMax = new Vector2(1f, 1f);
+        textRect.offsetMin = new Vector2(20f, 0f);
+        textRect.offsetMax = new Vector2(-20f, -15f);
+        reviveText = textObject.AddComponent<TextMeshProUGUI>();
+        reviveText.alignment = TextAlignmentOptions.Center;
+        reviveText.fontSize = 28;
+        reviveText.color = Color.white;
+        reviveText.raycastTarget = false;
+
+        reviveConfirmButton = MakeButton(revivePanel.transform, "Revive", new Vector2(-130f, 45f), new Color(0.2f, 0.55f, 0.25f, 1f), OnReviveConfirm, out _);
+        reviveCloseButton = MakeButton(revivePanel.transform, "Close", new Vector2(130f, 45f), new Color(0.35f, 0.35f, 0.4f, 1f), CloseRevivePanel, out reviveCloseLabel);
+
+        revivePanel.SetActive(false);
+    }
+
+    private static Button MakeButton(Transform parent, string label, Vector2 position, Color color, UnityAction onClick, out TextMeshProUGUI labelText)
+    {
+        GameObject go = new GameObject(label + "Button", typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = new Vector2(220f, 60f);
+        go.GetComponent<Image>().color = color;
+        Button button = go.GetComponent<Button>();
+        button.onClick.AddListener(onClick);
+
+        GameObject textObject = new GameObject("Label", typeof(RectTransform));
+        textObject.transform.SetParent(go.transform, false);
+        RectTransform textRect = textObject.GetComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = textRect.offsetMax = Vector2.zero;
+        labelText = textObject.AddComponent<TextMeshProUGUI>();
+        labelText.text = label;
+        labelText.alignment = TextAlignmentOptions.Center;
+        labelText.fontSize = 28;
+        labelText.color = Color.white;
+        labelText.raycastTarget = false;
+        return button;
     }
 
     private int GetShadowID(string characterName)

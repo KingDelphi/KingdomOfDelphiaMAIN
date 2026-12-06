@@ -49,6 +49,27 @@ public static class HeroTavern
         return TryGetSafePoint(sceneIndex, out unused) ? sceneIndex : DefaultScene;
     }
 
+    /// <summary>Ultima taberna de un heroe por nombre (para heroes que no estan en escena).</summary>
+    public static int GetLast(string heroName)
+    {
+        string key = KeyByName(heroName);
+        int sceneIndex = key != null ? PlayerPrefs.GetInt(key, DefaultScene) : DefaultScene;
+
+        Vector3 unused;
+        return TryGetSafePoint(sceneIndex, out unused) ? sceneIndex : DefaultScene;
+    }
+
+    private static string KeyByName(string heroName)
+    {
+        if (string.IsNullOrEmpty(heroName) || GameManager.Instance == null) return null;
+
+        string server = SaveLoadSystem.CleanServerName(GameManager.Instance.serverName);
+        string account = GameManager.Instance.GetPlayerName();
+        if (string.IsNullOrEmpty(server) || string.IsNullOrEmpty(account)) return null;
+
+        return "HeroTavern_" + server + "_" + account + "_" + heroName;
+    }
+
     private static string Key(Player hero)
     {
         if (hero == null || GameManager.Instance == null) return null;

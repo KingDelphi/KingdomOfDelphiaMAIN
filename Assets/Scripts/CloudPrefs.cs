@@ -51,6 +51,16 @@ public static class CloudPrefs
         Mark(key, "i", value.ToString());
     }
 
+    /// <summary>Borra un dato SOLO en esta computadora y olvida su estado de subida (el servidor ya lo borro por su cuenta).</summary>
+    public static void DeleteLocal(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return;
+        PlayerPrefs.DeleteKey(key);
+        dirty.Remove(key);
+        lastSynced.Remove(key);
+        SavePendingList();
+    }
+
     private static void Mark(string key, string kind, string value)
     {
         if (!SupabaseAuth.IsLoggedIn || string.IsNullOrEmpty(key)) return;

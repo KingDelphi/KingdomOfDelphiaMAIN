@@ -28,6 +28,20 @@ public static class HeroPermadeath
         Debug.Log($"PERMADEATH guardada: {key}");
     }
 
+    /// <summary>
+    /// Quita la marca de muerte solo en esta computadora. LLAMAR SOLO despues de que el servidor
+    /// confirmo el uso del Life Scroll (el servidor ya borro la marca en la nube).
+    /// </summary>
+    public static void Revive(string heroName)
+    {
+        string key = Key(heroName);
+        if (key == null) return;
+
+        CloudPrefs.DeleteLocal(key);
+        PlayerPrefs.Save();
+        Debug.Log($"PERMADEATH quitada (Life Scroll): {key}");
+    }
+
     /// <summary>Héroes que el jugador puede usar: iniciadores + desbloqueados (con prefab).</summary>
     public static IEnumerable<string> PlayableHeroes()
     {
