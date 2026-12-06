@@ -315,7 +315,11 @@ public class GameManager : MonoBehaviour
     }
 
     public void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {        
+    {
+        // Un GameManager viejo (de una sesion anterior) o sin heroe no debe hacer nada: antes lanzaba un error
+        // que impedia que el GameManager nuevo recibiera el aviso y el heroe no se preparaba.
+        if (this == null || player == null) return;
+
         if (player.GetComponent<NetworkObject>().HasStateAuthority)
         {
             SetupSceneForPlayer(player);

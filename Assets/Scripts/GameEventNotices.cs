@@ -14,6 +14,7 @@ public class GameEventNotices : MonoBehaviour
     private bool quitting;
 
     private bool wasRunning;
+    private float returnAt = -1f;
     private Player watched;
     private float settleUntil;
     private int lastLevel;
@@ -36,8 +37,19 @@ public class GameEventNotices : MonoBehaviour
         if (Time.unscaledTime < nextCheck) return;
         nextCheck = Time.unscaledTime + CheckEvery;
 
+        if (ReturnToLogin.InProgress) return;
+
+        if (returnAt > 0f && Time.unscaledTime >= returnAt)
+        {
+            returnAt = -1f;
+            wasRunning = false;
+            watched = null;
+            ReturnToLogin.Go();
+            return;
+        }
+
         CheckConnection();
-        CheckHero();
+        if (returnAt < 0f && GameObject.FindWithTag("Game Manager") != null) CheckHero();
     }
 
     private void CheckConnection()
@@ -49,7 +61,11 @@ public class GameEventNotices : MonoBehaviour
         else if (wasRunning)
         {
             wasRunning = false;
-            if (!quitting) GameNotice.Show("Connection lost. Please log in again.", NoticeType.Error);
+            if (!quitting && Application.isPlaying && !ReturnToLogin.InProgress)
+            {
+                GameNotice.Show("Connection lost. Returning to the login screen...", NoticeType.Error);
+                returnAt = Time.unscaledTime + 3f;
+            }
         }
     }
 
