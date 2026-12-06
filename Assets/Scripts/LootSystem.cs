@@ -76,6 +76,13 @@ public class LootSystem : MonoBehaviour
             // Verificar si el ítem es tirado basado en su probabilidad de drop
             if (UnityEngine.Random.value <= lootItem.dropProbability)
             {
+                // Mochila con peso positivo = mochila vieja de prueba (+12): ya no existe, no se entrega
+                if (lootItem.itemType == GearItem.ItemType.Holder && lootItem.weight > 0f)
+                {
+                    Debug.LogWarning("LootSystem: se ignoro la mochila '" + lootItem.itemName + "' con peso positivo. Quitala de Loot Items en el Inspector.");
+                    continue;
+                }
+
                 int quantity = UnityEngine.Random.Range(lootItem.minQuantity, lootItem.maxQuantity + 1); // Generar cantidad aleatoria dentro del rango
 
                 // Agregar la cantidad correcta de GearItem al inventario del jugador

@@ -11988,28 +11988,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   lootItems:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
-    itemName: Backpack
-    rarity: 2
-    dropProbability: 1
-    minQuantity: 1
-    maxQuantity: 1
-    hp: 0
-    mana: 0
-    movementSpeed: 0
-    criticalChance: 0
-    criticalBonus: 0
-    physicalAttack: 0
-    demonAttack: 0
-    hollyAttack: 0
-    physicalDefense: 0
-    demonDefense: 0
-    hollyDefense: 0
-    weight: 12
-    hpRegen: 0
-    manaRegen: 0
-    effectDuration: 0
-    itemType: 8
-  - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Wooden Stick
     rarity: 2
     dropProbability: 1

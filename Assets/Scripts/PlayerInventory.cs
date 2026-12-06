@@ -82,6 +82,7 @@ public class PlayerInventory : MonoBehaviour, ISaveable
     private float carryAt = -10f;
     private bool carryDirty = true;
     private int lastTier = -1;
+    private float nextBackpackCheck;
 
     /// <summary>Carga actual del heroe (se recalcula como maximo 4 veces por segundo).</summary>
     public CarryInfo Carry
@@ -125,6 +126,19 @@ public class PlayerInventory : MonoBehaviour, ISaveable
     {
         // Mantiene al dia la linea de Capacity y la lentitud aunque cambie el equipo o la vida
         var _ = Carry;
+
+        // Mientras el héroe (el mío) está vivo, siempre debe tener su mochila puesta (revisa cada segundo)
+        if (Time.time >= nextBackpackCheck)
+        {
+            nextBackpackCheck = Time.time + 1f;
+            EnsurePlayer();
+            if (player != null && !player.isDead && player.Object != null && player.Object.Id.IsValid && player.HasStateAuthority
+                && SaveLoadSystem.Instance != null && SaveLoadSystem.Instance.InitialLoadComplete
+                && (player.gear == null || player.gear.holder == null || !inventory.Contains(player.gear.holder)))
+            {
+                EnsureBasicBackpack();
+            }
+        }
     }
 
     /// <summary>
@@ -170,6 +184,79 @@ public class PlayerInventory : MonoBehaviour, ISaveable
     private void Start()
     {
         SaveLoadSystem.Instance.RegisterSaveable(this);
+        StartCoroutine(EnsureBackpackWhenReady());
+    }
+
+    // Cuando la partida ya cargó, el héroe (el mío) siempre debe tener una mochila válida
+    private System.Collections.IEnumerator EnsureBackpackWhenReady()
+    {
+        float waited = 0f;
+        while (waited < 10f && (SaveLoadSystem.Instance == null || !SaveLoadSystem.Instance.InitialLoadComplete
+               || player == null || player.Object == null || !player.Object.Id.IsValid))
+        {
+            waited += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        yield return null;
+
+        if (player == null || player.Object == null || !player.Object.Id.IsValid || !player.HasStateAuthority) yield break;
+        EnsureBasicBackpack();
+    }
+
+    /// <summary>La mochila básica: Backpack, peso -200 (da +200 de Capacity).</summary>
+    public static GearItem NewBasicBackpack()
+    {
+        return new GearItem("Backpack", GearItem.Rarity.Common, 0, 0, 0f, 0f, 0f, 0, 0, 0, 0, 0, 0, -200f, 0, 0, 0f, GearItem.ItemType.Holder) { quantity = 1 };
+    }
+
+    /// <summary>
+    /// Deja al héroe con una mochila válida puesta:
+    /// - quita mochilas con peso positivo (la vieja de +12, ya no existe);
+    /// - toda pieza de peso negativo es una mochila: se corrige su tipo a Holder;
+    /// - si no hay mochila puesta, equipa la que tenga o le da una básica.
+    /// </summary>
+    public void EnsureBasicBackpack()
+    {
+        EnsurePlayer();
+        if (player == null || inventory == null) return;
+        if (player.gear == null) player.gear = new PlayerGear();
+
+        bool changed = inventory.RemoveAll(i => i != null && i.itemType == GearItem.ItemType.Holder && i.weight > 0f) > 0;
+
+        foreach (GearItem item in inventory)
+        {
+            if (item != null && item.weight < 0f && item.itemType != GearItem.ItemType.Holder)
+            {
+                item.itemType = GearItem.ItemType.Holder;
+                changed = true;
+            }
+        }
+
+        GearItem holder = player.gear.holder;
+        if (holder != null && (holder.weight >= 0f || !inventory.Contains(holder)))
+        {
+            player.gear.holder = null;
+            holder = null;
+            changed = true;
+        }
+
+        if (holder == null)
+        {
+            GearItem pack = inventory.Find(i => i != null && i.itemType == GearItem.ItemType.Holder && i.weight < 0f);
+            if (pack == null)
+            {
+                pack = NewBasicBackpack();
+                inventory.Add(pack);
+            }
+            player.UpdateGear(pack); // la pone en su lugar (Holder) y recalcula stats
+            changed = true;
+        }
+
+        if (changed)
+        {
+            carryDirty = true;
+            InventoryUpdated?.Invoke();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -465,6 +552,13 @@ public class PlayerInventory : MonoBehaviour, ISaveable
         if (item == null)
         {
             Debug.LogWarning("AddItemToInventory: item nulo.");
+            return;
+        }
+
+        // Mochila con peso positivo = mochila vieja de prueba: ya no existe
+        if (item.itemType == GearItem.ItemType.Holder && item.weight > 0f)
+        {
+            Debug.LogWarning("Mochila con peso positivo ignorada: " + item.itemName);
             return;
         }
 

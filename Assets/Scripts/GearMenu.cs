@@ -417,6 +417,7 @@ public class GearMenu : MonoBehaviour
                 ApplyStatTexts(p.level, p.hp, p.mana, p.movementSpeed, p.criticalChance, p.criticalBonus,
                                p.physicalAttack, p.demonAttack, p.hollyAttack,
                                p.physicalDefense, p.demonDefense, p.hollyDefense, p.weight);
+                SetText(capacityText, "Capacity: -"); // solo se calcula para el héroe activo
             }
             else
             {
@@ -431,5 +432,12 @@ public class GearMenu : MonoBehaviour
                        activePlayer.physicalAttack, activePlayer.demonAttack, activePlayer.hollyAttack,
                        activePlayer.physicalDefense, activePlayer.demonDefense, activePlayer.hollyDefense,
                        activePlayer.weight);
+
+        // Capacity real: carga actual / capacidad (peso de los items, HP y mochila)
+        if (playerInventory != null)
+        {
+            CarryInfo carryInfo = playerInventory.Carry;
+            SetText(capacityText, "Capacity: " + Mathf.CeilToInt(carryInfo.load) + " / " + Mathf.CeilToInt(carryInfo.capacity));
+        }
     }
 }
