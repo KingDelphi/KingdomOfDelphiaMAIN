@@ -280,6 +280,7 @@ public class CharacterSelectionHandler : MonoBehaviour
             ApplyAliveVisual(heroName);
             ReviveIfActiveHero(heroName);
             reviveText.text = heroName + " is back!\nThey will wake up at their last tavern.\nLife Scrolls left: " + left;
+            GameNotice.Show(heroName + " has been revived!", NoticeType.Success);
         }
         else if (error == "no_scrolls") reviveText.text = "You have no Life Scrolls.";
         else if (error == "not_dead") reviveText.text = heroName + " is not dead on the server.\nPlease try again in a moment.";

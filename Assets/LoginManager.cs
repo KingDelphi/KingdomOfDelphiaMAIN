@@ -163,6 +163,7 @@ public class LoginManager : MonoBehaviour
         {
             // Sin leer la nube no se entra: se podria pisar el progreso guardado con uno vacio
             ShowFeedback("Could not load your progress. Please try again.", true);
+            GameNotice.Show("Could not load your progress. Please try again.", NoticeType.Error);
             SetBusy(false);
             yield break;
         }
@@ -228,7 +229,13 @@ public class LoginManager : MonoBehaviour
             if (this != null)
             {
                 if (LoadingScreenManager.Instance != null) LoadingScreenManager.Instance.HideLoadingScreen();
-                ShowFeedback("Could not connect to the game server. Please try again.", true);
+                string reason = result.ShutdownReason.ToString();
+                bool serverFull = reason == "GameIsFull" || reason == "MaxCcuReached";
+                string message = serverFull
+                    ? "The server is full. Please try another server or try again later."
+                    : "Could not connect to the game server. Please try again.";
+                ShowFeedback(message, true);
+                GameNotice.Show(message, NoticeType.Error);
                 SetBusy(false);
             }
         }

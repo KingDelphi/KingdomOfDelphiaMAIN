@@ -108,16 +108,19 @@ public class PlayerInventory : MonoBehaviour, ISaveable
         bool mine = player != null && player.Object != null && player.Object.Id.IsValid && player.Object.HasInputAuthority;
         if (!mine) return;
 
-        GameNotice.SetCapacityLine("Capacity: " + Mathf.CeilToInt(carry.load) + " / " + Mathf.CeilToInt(carry.capacity));
+        string speedInfo = carry.tier > 0 ? "  (speed " + Mathf.RoundToInt(CarryCapacity.SpeedMultiplier(carry.tier) * 100f) + "%)" : "";
+        GameNotice.SetCapacityLine("Capacity: " + Mathf.CeilToInt(carry.load) + " / " + Mathf.CeilToInt(carry.capacity) + speedInfo);
 
         if (carry.tier != lastTier)
         {
             if (lastTier >= 0 && carry.tier > lastTier)
             {
-                if (carry.tier == 1) GameNotice.Show("You are carrying a lot. You move slower.");
-                else if (carry.tier == 2) GameNotice.Show("Your backpack is almost full. You move much slower.");
-                else GameNotice.Show("Capacity full! You can't pick up more loot.", new Color(1f, 0.3f, 0.3f, 1f));
+                if (carry.tier == 1) GameNotice.Show("You are carrying a lot. You move slower.", NoticeType.Warning);
+                else if (carry.tier == 2) GameNotice.Show("Your backpack is almost full. You move much slower.", NoticeType.Warning);
+                else GameNotice.Show("Capacity full! You can't pick up more loot.", NoticeType.Error);
             }
+            if (lastTier >= 0)
+                Debug.Log("Capacity: nivel " + carry.tier + " | velocidad x" + CarryCapacity.SpeedMultiplier(carry.tier) + " | carga " + carry.load + " / " + carry.capacity);
             lastTier = carry.tier;
         }
     }
@@ -126,6 +129,36 @@ public class PlayerInventory : MonoBehaviour, ISaveable
     {
         // Mantiene al dia la linea de Capacity y la lentitud aunque cambie el equipo o la vida
         var _ = Carry;
+
+#if UNITY_EDITOR
+        // SOLO PRUEBAS (solo existe dentro del Editor de Unity): F8 agrega 100 de peso, F9 lo quita, F10 simula loot pesado
+        if (Input.GetKeyDown(KeyCode.F8))
+        {
+            AddItemToInventory(new GearItem("Debug Weight", GearItem.Rarity.Common, 0, 0, 0f, 0f, 0f, 0, 0, 0, 0, 0, 0, 100f, 0, 0, 0f, GearItem.ItemType.Consumable));
+            Debug.Log("DEBUG: +100 de peso. Carga: " + Carry.load + " / " + Carry.capacity);
+        }
+        // F10: simula que un monstruo suelta un item pesado (misma regla que el loot real: con la Capacity llena se pierde)
+        if (Input.GetKeyDown(KeyCode.F10))
+        {
+            if (IsCarryFull)
+            {
+                GameNotice.Show("Capacity full! You can't pick up more loot.", NoticeType.Error);
+                Debug.Log("DEBUG: loot pesado perdido (Capacity llena).");
+            }
+            else
+            {
+                AddItemToInventory(new GearItem("Debug Weight", GearItem.Rarity.Common, 0, 0, 0f, 0f, 0f, 0, 0, 0, 0, 0, 0, 100f, 0, 0, 0f, GearItem.ItemType.Consumable));
+                Debug.Log("DEBUG: loot pesado recogido.");
+            }
+        }
+        if (Input.GetKeyDown(KeyCode.F9))
+        {
+            inventory.RemoveAll(i => i != null && i.itemName == "Debug Weight");
+            carryDirty = true;
+            InventoryUpdated?.Invoke();
+            Debug.Log("DEBUG: peso de prueba quitado.");
+        }
+#endif
 
         // Mientras el héroe (el mío) está vivo, siempre debe tener su mochila puesta (revisa cada segundo)
         if (Time.time >= nextBackpackCheck)

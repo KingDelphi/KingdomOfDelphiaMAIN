@@ -122,7 +122,7 @@ public class LootSystem : MonoBehaviour
             }
         }
 
-        if (lostLoot) GameNotice.Show("Capacity full! You can't pick up more loot.", new Color(1f, 0.3f, 0.3f, 1f));
+        if (lostLoot) GameNotice.Show("Capacity full! You can't pick up more loot.", NoticeType.Error);
 
         ShowLootTexts(); // Mostrar los textos de loot en forma de lista
     }

@@ -1,3 +1,4 @@
+using Fusion;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -151,6 +152,8 @@ public static class CloudPrefs
     // Subida
     // ------------------------------------------------------------------
 
+    private static int uploadFailures;
+
     public static IEnumerator UploadNow()
     {
         if (uploading || dirty.Count == 0 || !SupabaseAuth.IsLoggedIn) yield break;
@@ -215,9 +218,16 @@ public static class CloudPrefs
             }
             SavePendingList();
             Debug.Log("CloudPrefs: " + result.saved + " dato(s) subidos.");
+
+            uploadFailures = 0;
+            if (rejectedKeys.Count > 0) GameNotice.Show("Some changes were not accepted by the server.", NoticeType.Warning);
         }
         else
         {
+            uploadFailures++;
+            // Si el juego ya perdio la conexion, el aviso "Connection lost" ya lo dice: no se repite
+            NetworkRunner liveRunner = UnityEngine.Object.FindObjectOfType<NetworkRunner>();
+            if (uploadFailures == 2 && liveRunner != null && liveRunner.IsRunning) GameNotice.Show("Can't reach the server. Your progress will be saved when the connection returns.", NoticeType.Warning);
             retryAt = Time.realtimeSinceStartup + RetryDelay;
             Debug.LogWarning("CloudPrefs: no se pudo subir (estado " + status + "). Se reintenta en " + RetryDelay + " s.");
         }

@@ -17,7 +17,7 @@ public struct CarryInfo
 /// - Capacidad = BaseCapacity + maxHealth * CapacityPerHp + bonus de la mochila equipada.
 /// - La mochila tiene peso NEGATIVO en su GearItem (el numero del GearItem ya no importa): el bonus sale de la tabla BackpackBonus.
 /// - Carga = suma de (peso x cantidad) de los items de la mochila. Los items tipo Holder (mochilas) y el oro no pesan.
-/// - Lentitud segun lo que QUEDA libre: <=30% ->x0.85 | <=10% -> x0.60 | 0 -> x0.15 y ya no se puede recoger loot.
+/// - Lentitud segun lo que QUEDA libre: <=30% -> x0.70 | <=10% -> x0.45 | 0 -> x0.15 y ya no se puede recoger loot.
 /// No es un componente: no hay que agregarlo a ningun objeto.
 /// </summary>
 public static class CarryCapacity
@@ -27,8 +27,8 @@ public static class CarryCapacity
 
     public const float Tier1FreeBelow = 0.30f;
     public const float Tier2FreeBelow = 0.10f;
-    public const float Tier1Speed = 0.85f;
-    public const float Tier2Speed = 0.60f;
+    public const float Tier1Speed = 0.70f;
+    public const float Tier2Speed = 0.45f;
     public const float FullSpeed = 0.15f;
 
     // Bonus de Capacity de cada mochila, por NOMBRE. Asi se ajusta aqui sin tocar prefabs, Inspector ni el catalogo del servidor.
