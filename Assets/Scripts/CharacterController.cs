@@ -21,6 +21,7 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
     [Tooltip("Tiempo en detenerse al soltar las teclas.")]
     [Range(0.01f, 0.5f)] public float decelerationTime = 0.08f;
 
+    private PlayerInventory inventory;
     private Vector2 moveInput;
     private Vector2 currentVelocity; // velocidad suavizada actual
     private List<RaycastHit2D> castCollisions = new List<RaycastHit2D>();
@@ -114,13 +115,17 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
             return;
         }
 
-        // 🔹 Velocidad objetivo (módulo máximo = moveSpeed en cualquier dirección)
-        Vector2 targetVelocity = moveInput * moveSpeed;
+        // 🔹 La carga (Capacity) hace al héroe más lento
+        if (inventory == null) inventory = GetComponent<PlayerInventory>();
+        float speed = moveSpeed * (inventory != null ? CarryCapacity.SpeedMultiplier(inventory.Carry.tier) : 1f);
+
+        // 🔹 Velocidad objetivo (módulo máximo = speed en cualquier dirección)
+        Vector2 targetVelocity = moveInput * speed;
 
         // 🔹 La aceleración se calcula a partir del tiempo: funciona igual con cualquier moveSpeed
         bool accelerating = moveInput.sqrMagnitude > 0.0001f;
         float time = accelerating ? accelerationTime : decelerationTime;
-        float rate = moveSpeed / Mathf.Max(time, 0.001f);
+        float rate = speed / Mathf.Max(time, 0.001f);
 
         currentVelocity = Vector2.MoveTowards(currentVelocity, targetVelocity, rate * Time.fixedDeltaTime);
 

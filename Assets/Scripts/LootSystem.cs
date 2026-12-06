@@ -69,6 +69,7 @@ public class LootSystem : MonoBehaviour
     public void OnMonsterDeath()
     {
         lootInfoList.Clear(); // Limpiar la lista de información de loot
+        bool lostLoot = false;
 
         foreach (LootItem lootItem in lootItems)
         {
@@ -76,8 +77,6 @@ public class LootSystem : MonoBehaviour
             if (UnityEngine.Random.value <= lootItem.dropProbability)
             {
                 int quantity = UnityEngine.Random.Range(lootItem.minQuantity, lootItem.maxQuantity + 1); // Generar cantidad aleatoria dentro del rango
-                string lootInfo = string.Format("({0}) {1} X {2}", lootItem.rarity, lootItem.itemName, quantity);
-                lootInfoList.Add(lootInfo); // Agregar la información de loot a la lista
 
                 // Agregar la cantidad correcta de GearItem al inventario del jugador
                 PlayerInventory inventory = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
@@ -87,11 +86,20 @@ public class LootSystem : MonoBehaviour
                 if (lootItem.itemName == "Gold" && inventory != null)
                 {
                     inventory.AddGold(quantity);
+                    lootInfoList.Add(string.Format("({0}) {1} X {2}", lootItem.rarity, lootItem.itemName, quantity));
                     continue;
                 }
 
+                int picked = 0;
                 for (int i = 0; i < quantity; i++)
                 {
+                    // Capacity llena: el loot que pesa se pierde (las mochilas, que no pesan, si se pueden recoger)
+                    if (inventory != null && lootItem.weight > 0f && inventory.IsCarryFull)
+                    {
+                        lostLoot = true;
+                        continue;
+                    }
+
                     GearItem gearItem = new GearItem(lootItem.itemName, ToInventoryRarity(lootItem.rarity), lootItem.hp, lootItem.mana, lootItem.movementSpeed,
                         lootItem.criticalChance, lootItem.criticalBonus, lootItem.physicalAttack, lootItem.demonAttack, lootItem.hollyAttack,
                         lootItem.physicalDefense, lootItem.demonDefense, lootItem.hollyDefense, lootItem.weight, lootItem.hpRegen,
@@ -99,9 +107,15 @@ public class LootSystem : MonoBehaviour
 
                     inventory.AddItemToInventory(gearItem);
                     Debug.Log("LOOT al inventario: " + gearItem.itemName + " | rareza " + gearItem.rarity);
+                    picked++;
                 }
+
+                if (picked > 0)
+                    lootInfoList.Add(string.Format("({0}) {1} X {2}", lootItem.rarity, lootItem.itemName, picked));
             }
         }
+
+        if (lostLoot) GameNotice.Show("Capacity full! You can't pick up more loot.", new Color(1f, 0.3f, 0.3f, 1f));
 
         ShowLootTexts(); // Mostrar los textos de loot en forma de lista
     }

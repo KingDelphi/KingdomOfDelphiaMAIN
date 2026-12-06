@@ -75,6 +75,81 @@ public class PlayerInventory : MonoBehaviour, ISaveable
     private Player player;
 
     // ------------------------------------------------------------------
+    // Capacity (peso). Las reglas estan en CarryCapacity.cs
+    // ------------------------------------------------------------------
+
+    private CarryInfo carry;
+    private float carryAt = -10f;
+    private bool carryDirty = true;
+    private int lastTier = -1;
+
+    /// <summary>Carga actual del heroe (se recalcula como maximo 4 veces por segundo).</summary>
+    public CarryInfo Carry
+    {
+        get
+        {
+            if (carryDirty || Time.time - carryAt > 0.25f)
+            {
+                EnsurePlayer();
+                carry = CarryCapacity.Compute(player, this);
+                carryAt = Time.time;
+                carryDirty = false;
+                OnCarryRecalculated();
+            }
+            return carry;
+        }
+    }
+
+    public bool IsCarryFull { get { return Carry.IsFull; } }
+
+    private void OnCarryRecalculated()
+    {
+        bool mine = player != null && player.Object != null && player.Object.Id.IsValid && player.Object.HasInputAuthority;
+        if (!mine) return;
+
+        GameNotice.SetCapacityLine("Capacity: " + Mathf.CeilToInt(carry.load) + " / " + Mathf.CeilToInt(carry.capacity));
+
+        if (carry.tier != lastTier)
+        {
+            if (lastTier >= 0 && carry.tier > lastTier)
+            {
+                if (carry.tier == 1) GameNotice.Show("You are carrying a lot. You move slower.");
+                else if (carry.tier == 2) GameNotice.Show("Your backpack is almost full. You move much slower.");
+                else GameNotice.Show("Capacity full! You can't pick up more loot.", new Color(1f, 0.3f, 0.3f, 1f));
+            }
+            lastTier = carry.tier;
+        }
+    }
+
+    private void Update()
+    {
+        // Mantiene al dia la linea de Capacity y la lentitud aunque cambie el equipo o la vida
+        var _ = Carry;
+    }
+
+    /// <summary>
+    /// Tira (hace desaparecer) hasta 'amount' copias de un item. Las copias puestas en el equipo no se pueden tirar.
+    /// Devuelve cuantas se tiraron.
+    /// </summary>
+    public int DropItem(GearItem item, int amount)
+    {
+        GearItem found = FindInInventory(item);
+        if (found == null || amount <= 0) return 0;
+
+        int available = Mathf.Max(1, found.quantity) - (IsEquipped(found) ? 1 : 0);
+        int toDrop = Mathf.Min(amount, available);
+        if (toDrop <= 0) return 0;
+
+        found.quantity = Mathf.Max(1, found.quantity) - toDrop;
+        if (found.quantity <= 0) inventory.Remove(found);
+
+        Debug.Log("Dropped " + toDrop + " x " + found.itemName);
+        carryDirty = true;
+        InventoryUpdated?.Invoke();
+        return toDrop;
+    }
+
+    // ------------------------------------------------------------------
     // Ciclo de vida
     // ------------------------------------------------------------------
 
@@ -165,6 +240,7 @@ public class PlayerInventory : MonoBehaviour, ISaveable
 
         RestoreEquipment(saveData.equippedItems);
 
+        carryDirty = true;
         InventoryUpdated?.Invoke();
     }
 
@@ -414,6 +490,7 @@ public class PlayerInventory : MonoBehaviour, ISaveable
             Debug.Log("Item '" + item.itemName + "' added to inventory.");
         }
 
+        carryDirty = true;
         InventoryUpdated?.Invoke();
     }
 
@@ -432,6 +509,7 @@ public class PlayerInventory : MonoBehaviour, ISaveable
             Debug.Log("Item '" + (item != null ? item.itemName : "null") + "' not found in inventory.");
         }
 
+        carryDirty = true;
         InventoryUpdated?.Invoke();
     }
 
@@ -471,6 +549,7 @@ public class PlayerInventory : MonoBehaviour, ISaveable
             Debug.Log("Used the last " + found.itemName + ". Item removed from inventory.");
         }
 
+        carryDirty = true;
         InventoryUpdated?.Invoke();
     }
 
