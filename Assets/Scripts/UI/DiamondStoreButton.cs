@@ -1,27 +1,13 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Boton "DiamondStore" de la interfaz. Abre / cierra el panel de la tienda de diamantes.
+/// Conecta el OnClick del boton a este metodo (ver LEEME).
+/// </summary>
 public class DiamondStoreButton : MonoBehaviour
 {
-    //public Canvas characterSelectionCanvas; // Referencia al canvas que se activará
-
-    // Método que se llama cuando se hace clic en el objeto
     public void OnClick()
     {
-        // Activa el canvas de selección de personaje
-        //characterSelectionCanvas.gameObject.SetActive(true);
-    }
-
-    // Start is called before the first frame update
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
+        DiamondStorePanel.Toggle();
     }
 }
