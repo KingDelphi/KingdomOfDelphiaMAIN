@@ -15,7 +15,7 @@ public struct CarryInfo
 /// <summary>
 /// Reglas de Capacity (peso). Todos los numeros se ajustan AQUI.
 /// - Capacidad = BaseCapacity + maxHealth * CapacityPerHp + bonus de la mochila equipada.
-/// - La mochila tiene peso NEGATIVO en su GearItem (Backpack -200, Great Backpack -350): ese numero, en positivo, es su bonus.
+/// - La mochila tiene peso NEGATIVO en su GearItem (el numero del GearItem ya no importa): el bonus sale de la tabla BackpackBonus.
 /// - Carga = suma de (peso x cantidad) de los items de la mochila. Los items tipo Holder (mochilas) y el oro no pesan.
 /// - Lentitud segun lo que QUEDA libre: <=30% ->x0.85 | <=10% -> x0.60 | 0 -> x0.15 y ya no se puede recoger loot.
 /// No es un componente: no hay que agregarlo a ningun objeto.
@@ -31,9 +31,21 @@ public static class CarryCapacity
     public const float Tier2Speed = 0.60f;
     public const float FullSpeed = 0.15f;
 
+    // Bonus de Capacity de cada mochila, por NOMBRE. Asi se ajusta aqui sin tocar prefabs, Inspector ni el catalogo del servidor.
+    // Si una mochila no esta en esta lista, se usa su peso negativo (como antes).
     public static float BackpackBonus(GearItem holder)
     {
-        return holder != null && holder.weight < 0f ? -holder.weight : 0f;
+        if (holder == null) return 0f;
+
+        switch (holder.itemName)
+        {
+            case "Backpack":             return 700f;   // basica: la tiene todo heroe
+            case "Great Backpack":       return 1200f;  // drop raro
+            case "Traveler's Backpack":  return 1600f;  // tienda de paga, nivel 1
+            case "Explorer's Backpack":  return 2600f;  // tienda de paga, nivel 2
+            case "Hoarder's Backpack":   return 4500f;  // tienda de paga, nivel 3
+        }
+        return holder.weight < 0f ? -holder.weight : 0f;
     }
 
     public static CarryInfo Compute(Player player, PlayerInventory inventory)
