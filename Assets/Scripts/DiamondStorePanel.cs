@@ -124,6 +124,63 @@ public class DiamondStorePanel : MonoBehaviour
             }
             else Row(name, "", def.price, () => Soon());
         }
+
+        Header("ACCOUNT");
+        Row("Permanently delete your account and all its data.", "", "Delete...", () => OpenDelete());
+    }
+
+    // ---------------- Borrar cuenta ----------------
+    GameObject deleteBox; TMP_InputField delWord, delPass; TextMeshProUGUI delMsg; bool deleting;
+
+    void OpenDelete()
+    {
+        if (deleteBox == null)
+        {
+            deleteBox = new GameObject("DeleteBox", typeof(RectTransform), typeof(Image));
+            deleteBox.transform.SetParent(panel.transform, false);
+            var rt = (RectTransform)deleteBox.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            deleteBox.GetComponent<Image>().color = new Color(0.12f, 0.05f, 0.05f, 0.99f);
+            MakeText(deleteBox.transform, "T", "DELETE ACCOUNT", 36, new Color(1f, 0.4f, 0.4f), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -90), new Vector2(0, 60), true);
+            MakeText(deleteBox.transform, "W", "This permanently deletes your account, heroes, gold, items and Life Scrolls. It cannot be undone and purchases are not refunded.\nType DELETE and your password to confirm.", 22, Color.white, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -200), new Vector2(-60, 160), true);
+            delWord = MakeInput(deleteBox.transform, "Type DELETE", new Vector2(0, 60), false);
+            delPass = MakeInput(deleteBox.transform, "Password", new Vector2(0, -20), true);
+            delMsg = MakeText(deleteBox.transform, "M", "", 22, new Color(1f, 0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(600, 50), true);
+            MakeButton(deleteBox.transform, "Cancel", "Cancel", new Vector2(0.5f, 0.5f), new Vector2(-130, -170), new Vector2(220, 56), () => deleteBox.SetActive(false));
+            var del = MakeButton(deleteBox.transform, "Confirm", "Delete forever", new Vector2(0.5f, 0.5f), new Vector2(130, -170), new Vector2(220, 56), () => StartCoroutine(DoDelete()));
+            del.GetComponent<Image>().color = new Color(0.75f, 0.15f, 0.15f);
+        }
+        delWord.text = ""; delPass.text = ""; delMsg.text = "";
+        deleteBox.SetActive(true);
+    }
+
+    IEnumerator DoDelete()
+    {
+        if (deleting) yield break;
+        if (delWord.text.Trim() != "DELETE") { delMsg.text = "Type DELETE exactly (capital letters)."; yield break; }
+        deleting = true; delMsg.text = "Deleting...";
+        bool ok = false; string err = "";
+        yield return AccountApi.DeleteMyAccount(delPass.text, (o, e) => { ok = o; err = e; });
+        deleting = false;
+        if (!ok) { delMsg.text = err; yield break; }
+        PlayerPrefs.DeleteAll(); PlayerPrefs.Save();
+        panel.SetActive(false);
+        ReturnToLogin.Go();
+    }
+
+    static TMP_InputField MakeInput(Transform parent, string placeholder, Vector2 pos, bool password)
+    {
+        var go = new GameObject("Input", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.anchoredPosition = pos; rt.sizeDelta = new Vector2(520, 56);
+        go.GetComponent<Image>().color = new Color(0.2f, 0.2f, 0.25f);
+        var vp = new GameObject("Text", typeof(RectTransform)); vp.transform.SetParent(go.transform, false);
+        var vrt = (RectTransform)vp.transform; vrt.anchorMin = Vector2.zero; vrt.anchorMax = Vector2.one; vrt.offsetMin = new Vector2(12, 4); vrt.offsetMax = new Vector2(-12, -4);
+        var txt = MakeText(vp.transform, "T", "", 24, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
+        var ph = MakeText(vp.transform, "P", placeholder, 24, new Color(1, 1, 1, 0.4f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
+        var f = go.GetComponent<TMP_InputField>();
+        f.textViewport = vrt; f.textComponent = txt; f.placeholder = ph;
+        if (password) f.contentType = TMP_InputField.ContentType.Password;
+        return f;
     }
 
     static Player ActivePlayer()

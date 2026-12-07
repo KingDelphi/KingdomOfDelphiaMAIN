@@ -20,6 +20,8 @@ public class LoginManager : MonoBehaviour
     private const string LastEmailKey = "LastLoginEmail";
     private bool registerMode = false;
     private bool busy = false;
+    private int forgotStep = 0;            // 0 = normal, 1 = pedir correo, 2 = codigo + contrasena nueva
+    private Button forgotButton;
 
     private static readonly Color InfoColor = new Color(0.9f, 0.9f, 0.9f);
     private static readonly Color ErrorColor = new Color(1f, 0.4f, 0.4f);
@@ -35,12 +37,31 @@ public class LoginManager : MonoBehaviour
             emailInput.text = PlayerPrefs.GetString(LastEmailKey, "");
         }
 
+        if (switchModeButton != null)
+        {
+            // Boton extra creado por codigo (copia del de "Create account"), queda debajo
+            forgotButton = Instantiate(switchModeButton, switchModeButton.transform.parent);
+            forgotButton.name = "ForgotPasswordButton";
+            forgotButton.onClick.RemoveAllListeners();
+            forgotButton.onClick.AddListener(StartForgot);
+        }
+
+        ApplyMode();
+    }
+
+    private void StartForgot()
+    {
+        if (busy) return;
+        forgotStep = 1;
+        registerMode = false;
+        ShowFeedback("Enter your email and we will send you a code.", false);
         ApplyMode();
     }
 
     private void ToggleMode()
     {
         if (busy) return;
+        if (forgotStep != 0) { forgotStep = 0; ShowFeedback("", false); ApplyMode(); return; }
         registerMode = !registerMode;
         ShowFeedback("", false);
         ApplyMode();
@@ -57,14 +78,20 @@ public class LoginManager : MonoBehaviour
 
         if (playerNameInput != null)
         {
-            playerNameInput.gameObject.SetActive(registerMode);
-            SetPlaceholder(playerNameInput, "Username (3-16 letters or numbers)");
+            playerNameInput.gameObject.SetActive(registerMode || forgotStep == 2);
+            SetPlaceholder(playerNameInput, forgotStep == 2 ? "Code from your email" : "Username (3-16 letters or numbers)");
         }
 
-        SetPlaceholder(passwordInput, registerMode ? "Password (8+ characters)" : "Password");
-        SetButtonText(loginButton, registerMode ? "Register" : "Login");
+        passwordInput.gameObject.SetActive(forgotStep != 1);
+        SetPlaceholder(passwordInput, forgotStep == 2 ? "New password (8+ characters)" : registerMode ? "Password (8+ characters)" : "Password");
+        SetButtonText(loginButton, forgotStep == 1 ? "Send code" : forgotStep == 2 ? "Reset password" : registerMode ? "Register" : "Login");
         if (switchModeButton != null)
-            SetButtonText(switchModeButton, registerMode ? "Back to login" : "Create account");
+            SetButtonText(switchModeButton, (registerMode || forgotStep != 0) ? "Back to login" : "Create account");
+        if (forgotButton != null)
+        {
+            forgotButton.gameObject.SetActive(forgotStep == 0 && !registerMode);
+            SetButtonText(forgotButton, "Forgot password?");
+        }
     }
 
     private static void SetPlaceholder(TMP_InputField field, string text)
@@ -94,12 +121,41 @@ public class LoginManager : MonoBehaviour
         busy = value;
         loginButton.interactable = !value;
         if (switchModeButton != null) switchModeButton.interactable = !value;
+        if (forgotButton != null) forgotButton.interactable = !value;
     }
 
     public void HandleLogin()
     {
         if (busy) return;
+        if (forgotStep != 0) { StartCoroutine(ForgotRoutine()); return; }
         StartCoroutine(registerMode ? RegisterRoutine() : LoginRoutine());
+    }
+
+    private IEnumerator ForgotRoutine()
+    {
+        SetBusy(true);
+        bool ok = false; string err = "";
+        if (forgotStep == 1)
+        {
+            ShowFeedback("Sending code...", false);
+            yield return AccountApi.SendResetCode(emailInput.text, (o, e) => { ok = o; err = e; });
+            if (!ok) { ShowFeedback(err, true); SetBusy(false); yield break; }
+            forgotStep = 2;
+            ApplyMode();
+            playerNameInput.text = ""; passwordInput.text = "";
+            ShowFeedback("If that email has an account, a code was sent. Enter it below with your new password.", false);
+        }
+        else
+        {
+            ShowFeedback("Changing password...", false);
+            yield return AccountApi.ResetPassword(emailInput.text, playerNameInput.text, passwordInput.text, (o, e) => { ok = o; err = e; });
+            if (!ok) { ShowFeedback(err, true); SetBusy(false); yield break; }
+            forgotStep = 0;
+            playerNameInput.text = ""; passwordInput.text = "";
+            ApplyMode();
+            ShowFeedback("Password changed! You can log in now.", false);
+        }
+        SetBusy(false);
     }
 
     private IEnumerator RegisterRoutine()
