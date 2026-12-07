@@ -89,7 +89,7 @@ public class DiamondStorePanel : MonoBehaviour
         status.text = "Loading...";
         bool a = false, b = false;
         StartCoroutine(LifeScrollApi.GetInfo((ok, bal, exp) => { scrollOk = ok; scrollBalance = bal; scrollExpiry = exp; a = true; }));
-        StartCoroutine(BackpackApi.GetOwned((ok, list) => { ownedOk = ok; owned = list; b = true; }));
+        StartCoroutine(BackpackApi.GetOwned((ok, list) => { ownedOk = ok; owned = list; b = true; AccountBackpack.SetOwned(list); }));
         while (!(a && b)) yield return null;
         status.text = (scrollOk && ownedOk) ? "" : "Could not reach the server. Showing what is available.";
         status.color = new Color(1f, 0.6f, 0.4f);
@@ -140,12 +140,9 @@ public class DiamondStorePanel : MonoBehaviour
             GameNotice.Show("Enter the game with a hero to equip a backpack.", NoticeType.Warning);
             return;
         }
-        GearItem pack = inv.inventory.Find(i => i != null && i.itemName == def.name);
-        if (pack == null) { pack = BackpackApi.NewItem(def); inv.inventory.Add(pack); }
-        pl.UpdateGear(pack);
-        if (pl.gear != null) pl.gear.EquipmentChanged();
-        inv.InventoryUpdated?.Invoke();
-        GameNotice.Show(def.name + " equipped.", NoticeType.Success);
+        AccountBackpack.Choose(def.name); // se pone en TODOS los heroes de la cuenta
+        AccountBackpack.EquipNow(pl, inv, def.name);
+        GameNotice.Show(def.name + " equipped on all your heroes.", NoticeType.Success);
         Rebuild();
     }
 
