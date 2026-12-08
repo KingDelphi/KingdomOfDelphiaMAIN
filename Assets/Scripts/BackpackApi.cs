@@ -11,16 +11,16 @@ public static class BackpackApi
 {
     public class Def
     {
-        public string name; public int bonus; public string price; public GearItem.Rarity rarity;
-        public Def(string n, int b, string p, GearItem.Rarity r) { name = n; bonus = b; price = p; rarity = r; }
+        public string name; public int bonus; public string price; public GearItem.Rarity rarity; public string key;
+        public Def(string n, int b, string p, GearItem.Rarity r, string k) { name = n; bonus = b; price = p; rarity = r; key = k; }
     }
 
     // Deben coincidir con CarryCapacity.BackpackBonus y con el SQL (supabase_diamond_store.sql)
     public static readonly Def[] Catalog =
     {
-        new Def("Traveler's Backpack", 1600, "$1.99", GearItem.Rarity.Uncommon),
-        new Def("Explorer's Backpack", 2600, "$3.99", GearItem.Rarity.SemiRare),
-        new Def("Hoarder's Backpack",  4500, "$6.99", GearItem.Rarity.Rare),
+        new Def("Traveler's Backpack", 1600, "$1.99", GearItem.Rarity.Uncommon, "backpack_traveler"),
+        new Def("Explorer's Backpack", 2600, "$3.99", GearItem.Rarity.SemiRare, "backpack_explorer"),
+        new Def("Hoarder's Backpack",  4500, "$6.99", GearItem.Rarity.Rare, "backpack_hoarder"),
     };
 
     [Serializable] private class ListDto { public List<string> items; }

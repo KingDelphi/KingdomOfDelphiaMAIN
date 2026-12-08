@@ -104,11 +104,11 @@ public class DiamondStorePanel : MonoBehaviour
         string have = scrollOk ? "You have " + scrollBalance + (scrollBalance == 1 ? " scroll" : " scrolls") : "Scrolls: unavailable";
         if (scrollOk && scrollBalance > 0 && scrollExpiry.Length > 0) have += "  (next expires " + scrollExpiry + ")";
         Row("Revives a fallen hero with no extra penalty. Cost: 1 scroll (weakest heroes) up to 10 (strongest).", have, null, null);
-        Row("1 Life Scroll", "", "$0.99", () => Soon());
-        Row("3 Life Scrolls", "", "$2.49", () => Soon());
-        Row("5 Life Scrolls", "", "$3.99", () => Soon());
-        Row("10 Life Scrolls", "", "$6.99", () => Soon());
-        Row("20 Life Scrolls", "", "$12.99", () => Soon());
+        Row("1 Life Scroll", "", "$0.99", () => Buy("scroll_1"));
+        Row("3 Life Scrolls", "", "$2.49", () => Buy("scroll_3"));
+        Row("5 Life Scrolls", "", "$3.99", () => Buy("scroll_5"));
+        Row("10 Life Scrolls", "", "$6.99", () => Buy("scroll_10"));
+        Row("20 Life Scrolls", "", "$12.99", () => Buy("scroll_20"));
         Row("Limit 20 per month. Scrolls expire 30 days after delivery. Stronger heroes cost more scrolls to revive (1 to 10).", "", null, null);
 
         Header("BACKPACKS (account-wide)");
@@ -124,7 +124,7 @@ public class DiamondStorePanel : MonoBehaviour
                 if (equipped) Row(name, "Equipped", null, null);
                 else Row(name, "", "Equip", () => Equip(def));
             }
-            else Row(name, "", def.price, () => Soon());
+            else Row(name, "", def.price, () => Buy(def.key));
         }
 
         Header("ACCOUNT");
@@ -205,7 +205,45 @@ public class DiamondStorePanel : MonoBehaviour
         Rebuild();
     }
 
-    void Soon() { GameNotice.Show("Purchases are coming soon.", NoticeType.Info); }
+    bool buying;
+
+    void Buy(string product)
+    {
+        if (buying) return;
+        StartCoroutine(BuyRoutine(product));
+    }
+
+    IEnumerator BuyRoutine(string product)
+    {
+        buying = true;
+        status.color = Color.white; status.text = "Opening payment page...";
+        bool ok = false; string msg = "";
+        yield return PaymentApi.Buy(product, (o, m) => { ok = o; msg = m; });
+        if (!ok) { status.color = new Color(1f, 0.6f, 0.4f); status.text = msg; buying = false; yield break; }
+
+        // El pago se hace en el navegador. Aqui se espera el aviso (hasta 3 minutos) y se actualiza solo.
+        int startScrolls = scrollBalance, startOwned = owned.Count;
+        status.text = "Waiting for your payment... (finish it in your browser)";
+        float until = Time.realtimeSinceStartup + 180f;
+        while (Time.realtimeSinceStartup < until && panel.activeSelf)
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            bool a = false, b = false;
+            StartCoroutine(LifeScrollApi.GetInfo((o, bal, exp) => { if (o) { scrollOk = true; scrollBalance = bal; scrollExpiry = exp; } a = true; }));
+            StartCoroutine(BackpackApi.GetOwned((o, list) => { if (o) { ownedOk = true; owned = list; AccountBackpack.SetOwned(list); } b = true; }));
+            while (!(a && b)) yield return null;
+            if (scrollBalance != startScrolls || owned.Count != startOwned)
+            {
+                status.color = new Color(0.5f, 1f, 0.6f); status.text = "Purchase received. Thank you!";
+                GameNotice.Show("Purchase received. Thank you!", NoticeType.Success);
+                Rebuild();
+                buying = false;
+                yield break;
+            }
+        }
+        status.text = panel.activeSelf ? "Still waiting. If you paid, close and reopen the store in a minute." : "";
+        buying = false;
+    }
 
     // ---------------- UI helpers ----------------
     void Header(string text)
