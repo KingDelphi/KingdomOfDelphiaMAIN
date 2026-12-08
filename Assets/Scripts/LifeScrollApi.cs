@@ -12,6 +12,7 @@ public static class LifeScrollApi
     [Serializable] private class InfoDto { public int balance; public string next_expiry; }
     [Serializable] private class UseDto { public bool ok; public int scrolls_left; public int new_level; }
     [Serializable] private class UseBody { public string p_server; public string p_hero; }
+    [Serializable] private class CostBody { public string p_hero; }
     [Serializable] private class ErrorDto { public string message; }
 
     /// <summary>done(ok, cantidad, fecha de vencimiento del proximo "AAAA-MM-DD" o vacio)</summary>
@@ -36,6 +37,18 @@ public static class LifeScrollApi
 
         Debug.LogWarning("LifeScrollApi: no se pudo leer el saldo (estado " + status + ").");
         done(false, 0, "");
+    }
+
+    /// <summary>done(ok, costo en pergaminos de revivir a ese heroe)</summary>
+    public static IEnumerator GetCost(string hero, Action<bool, int> done)
+    {
+        long status = 0; string text = null; bool netError = false;
+        yield return SupabaseAuth.AuthedRequest("POST", "/rest/v1/rpc/revive_cost", JsonUtility.ToJson(new CostBody { p_hero = hero }), null,
+            (s, t, n) => { status = s; text = t; netError = n; });
+        int cost;
+        if (!netError && status >= 200 && status < 300 && int.TryParse((text ?? "").Trim(), out cost) && cost > 0) { done(true, cost); yield break; }
+        Debug.LogWarning("LifeScrollApi: no se pudo leer el costo (estado " + status + ").");
+        done(false, 1);
     }
 
     /// <summary>done(ok, codigo de error, pergaminos que quedan). Codigos: no_scrolls, not_dead, error.</summary>
@@ -65,7 +78,7 @@ public static class LifeScrollApi
                 ErrorDto err = JsonUtility.FromJson<ErrorDto>(text);
                 if (err != null && err.message != null)
                 {
-                    if (err.message.Contains("no life scrolls")) code = "no_scrolls";
+                    if (err.message.Contains("no life scrolls") || err.message.Contains("not enough life scrolls")) code = "no_scrolls";
                     else if (err.message.Contains("hero is not dead")) code = "not_dead";
                 }
             }

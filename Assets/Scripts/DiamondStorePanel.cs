@@ -103,11 +103,13 @@ public class DiamondStorePanel : MonoBehaviour
         Header("LIFE SCROLL");
         string have = scrollOk ? "You have " + scrollBalance + (scrollBalance == 1 ? " scroll" : " scrolls") : "Scrolls: unavailable";
         if (scrollOk && scrollBalance > 0 && scrollExpiry.Length > 0) have += "  (next expires " + scrollExpiry + ")";
-        Row("Revives a fallen hero with no extra penalty.", have, null, null);
+        Row("Revives a fallen hero with no extra penalty. Cost: 1 scroll (weakest heroes) up to 10 (strongest).", have, null, null);
         Row("1 Life Scroll", "", "$0.99", () => Soon());
         Row("3 Life Scrolls", "", "$2.49", () => Soon());
         Row("5 Life Scrolls", "", "$3.99", () => Soon());
-        Row("Limit 10 per month. Scrolls expire 30 days after delivery.", "", null, null);
+        Row("10 Life Scrolls", "", "$6.99", () => Soon());
+        Row("20 Life Scrolls", "", "$12.99", () => Soon());
+        Row("Limit 20 per month. Scrolls expire 30 days after delivery. Stronger heroes cost more scrolls to revive (1 to 10).", "", null, null);
 
         Header("BACKPACKS (account-wide)");
         Row("Every hero starts with the basic backpack. Equip a paid one here.", "", null, null);

@@ -178,15 +178,9 @@ public class CharacterSelectionHandler : MonoBehaviour
     // Life Scroll: tocar un heroe en rojo para revivirlo
     // ------------------------------------------------------------------
 
-    private static readonly string[] RevivableHeroes =
-    {
-        "Tres Deseos", "Esqueletico", "Lobin", "La Momia Verdulera", "Cerebrito",
-        "El Clerigo de la Cruz", "El Soldado Bigotes", "El Guardia de Acero", "El Ninja de la Oscuridad"
-    };
-
     private void MakeRevivable(GameObject shadow, Image shadowImage, string heroName)
     {
-        if (!RevivableHeroes.Contains(heroName)) return;
+        if (!CharacterToShadowMap.ContainsKey(heroName)) return; // todos los heroes se pueden revivir (el costo lo decide el servidor)
 
         shadowImage.raycastTarget = true;
         Button button = shadow.GetComponent<Button>();
@@ -232,21 +226,23 @@ public class CharacterSelectionHandler : MonoBehaviour
     {
         bool ok = false; int balance = 0; string expiry = "";
         yield return LifeScrollApi.GetInfo((o, b, e) => { ok = o; balance = b; expiry = e; });
+        bool costOk = false; int cost = 1;
+        if (ok) yield return LifeScrollApi.GetCost(heroName, (o, c) => { costOk = o; cost = c; });
 
         if (pendingHero != heroName || !revivePanel.activeSelf) yield break;
 
-        if (!ok)
+        if (!ok || !costOk)
         {
             reviveText.text = heroName + "\nCould not reach the server. Please try again.";
         }
-        else if (balance <= 0)
+        else if (balance < cost)
         {
-            reviveText.text = heroName + " has fallen.\nYou have no Life Scrolls.";
+            reviveText.text = heroName + " has fallen.\nReviving costs " + cost + (cost == 1 ? " Life Scroll" : " Life Scrolls") + ".\nYou have " + balance + ".";
         }
         else
         {
             string until = string.IsNullOrEmpty(expiry) ? "" : " (next one expires " + expiry + ")";
-            reviveText.text = "Revive " + heroName + "?\nThis uses 1 Life Scroll.\nYou have " + balance + until + ".";
+            reviveText.text = "Revive " + heroName + "?\nThis uses " + cost + (cost == 1 ? " Life Scroll" : " Life Scrolls") + ".\nYou have " + balance + until + ".";
             reviveConfirmButton.gameObject.SetActive(true);
             SetCloseLabel("Cancel");
         }
@@ -282,7 +278,7 @@ public class CharacterSelectionHandler : MonoBehaviour
             reviveText.text = heroName + " is back!\nThey will wake up at their last tavern.\nLife Scrolls left: " + left;
             GameNotice.Show(heroName + " has been revived!", NoticeType.Success);
         }
-        else if (error == "no_scrolls") reviveText.text = "You have no Life Scrolls.";
+        else if (error == "no_scrolls") reviveText.text = "You do not have enough Life Scrolls.";
         else if (error == "not_dead") reviveText.text = heroName + " is not dead on the server.\nPlease try again in a moment.";
         else reviveText.text = "Could not revive " + heroName + ".\nPlease try again.";
 
