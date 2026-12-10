@@ -92,7 +92,7 @@ public class LegalLinks : MonoBehaviour
         txt.fontSize = 22;
         txt.alignment = TextAlignmentOptions.Center;
         txt.color = new Color(0.85f, 0.85f, 0.85f, 0.9f);
-        txt.enableWordWrapping = false;
+        txt.textWrappingMode = TextWrappingModes.NoWrap;
         var le = go.AddComponent<LayoutElement>();
         le.preferredWidth = txt.GetPreferredValues(label).x + 8;
         var b = go.AddComponent<Button>();
