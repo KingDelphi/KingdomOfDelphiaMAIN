@@ -31,6 +31,7 @@ public static class PaymentApi
         {
             if (r.error == "limit") msg = "You reached the monthly limit of 20 Life Scrolls.";
             else if (r.error == "owned") msg = "You already own this backpack.";
+            else if (r.error == "rate_limited") msg = "Too many attempts. Please wait a few minutes and try again.";
             else if (r.error == "not_configured") msg = "Purchases are not available yet.";
         }
         Debug.LogWarning("PaymentApi: " + status + " " + text);
