@@ -250,7 +250,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   attackCooldown: 2
   attackRange: 2
-  attackDamageMin: 2
+  attackDamageMin: 3
   attackDamageMax: 3
   attackHitChance: 0.8
   criticalHitChance: 0.15

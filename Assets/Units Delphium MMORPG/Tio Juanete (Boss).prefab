@@ -3043,7 +3043,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000u
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -3669,7 +3669,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   attackCooldown: 2.4
   attackRange: 2
-  attackDamageMin: 7
+  attackDamageMin: 8
   attackDamageMax: 18
   attackHitChance: 0.85
   criticalHitChance: 0.2
@@ -3739,7 +3739,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Helmet
     rarity: 2
-    dropProbability: 0.1
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -3761,7 +3761,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Armor
     rarity: 2
-    dropProbability: 0.1
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -3783,7 +3783,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Legs
     rarity: 2
-    dropProbability: 0.1
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -3805,7 +3805,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Shield
     rarity: 2
-    dropProbability: 0.1
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -3827,7 +3827,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Ring
     rarity: 2
-    dropProbability: 0.1
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -3849,7 +3849,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Amulet
     rarity: 2
-    dropProbability: 0.1
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 10
@@ -3868,28 +3868,6 @@ MonoBehaviour:
     manaRegen: 0
     effectDuration: 0
     itemType: 7
-  - rarityColor: {r: 0, g: 0, b: 0, a: 0}
-    itemName: Backpack
-    rarity: 2
-    dropProbability: 1
-    minQuantity: 1
-    maxQuantity: 1
-    hp: 0
-    mana: 0
-    movementSpeed: 0
-    criticalChance: 0
-    criticalBonus: 0
-    physicalAttack: 0
-    demonAttack: 0
-    hollyAttack: 0
-    physicalDefense: 0
-    demonDefense: 0
-    hollyDefense: 0
-    weight: -200
-    hpRegen: 0
-    manaRegen: 0
-    effectDuration: 0
-    itemType: 8
   lootTextPrefab: {fileID: 5451587305522244553, guid: afd1acff5a1b04fbb987e513d9b09a5d, type: 3}
   lootTextColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!50 &8191704861248878655

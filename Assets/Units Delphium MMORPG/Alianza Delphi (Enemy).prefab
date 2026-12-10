@@ -8507,7 +8507,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   attackCooldown: 1.8
   attackRange: 2
-  attackDamageMin: 9
+  attackDamageMin: 10
   attackDamageMax: 23
   attackHitChance: 0.85
   criticalHitChance: 0.2
@@ -21323,7 +21323,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000u
+  m_ActiveFontFeatures: 6e72656bu
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1

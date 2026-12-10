@@ -42,6 +42,13 @@ public class LoginManager : MonoBehaviour
             // Boton extra creado por codigo (copia del de "Create account"), queda debajo
             forgotButton = Instantiate(switchModeButton, switchModeButton.transform.parent);
             forgotButton.name = "ForgotPasswordButton";
+
+            // Si el contenedor NO acomoda los botones solo, la copia queda encima del original: se baja una posicion
+            if (switchModeButton.transform.parent.GetComponent<UnityEngine.UI.LayoutGroup>() == null)
+            {
+                RectTransform rt = forgotButton.GetComponent<RectTransform>();
+                rt.anchoredPosition = rt.anchoredPosition + new Vector2(0f, -(rt.rect.height + 12f));
+            }
             forgotButton.onClick.RemoveAllListeners();
             forgotButton.onClick.AddListener(StartForgot);
         }
