@@ -3,7 +3,7 @@ using System.Collections;
 using TMPro;
 using System;
 
-public class Esqueletico : MonoBehaviour
+public class Esqueletico : MonoBehaviour, IHeroXp
 {
     public string characterName = "Esqueletico";
     public int maxLevel = 10;
@@ -63,6 +63,18 @@ public class Esqueletico : MonoBehaviour
     public int GetLevel()
     {
         return currentLevel;
+    }
+
+    // Para la barra de experiencia (XpHud): XP dentro del nivel actual y XP para el siguiente
+    public int XpInLevel { get { return currentExperience; } }
+    public int XpForNextLevel
+    {
+        get
+        {
+            if (currentLevel >= maxLevel || experienceRequiredPerLevel == null) return 0;
+            int i = currentLevel - 1;
+            return (i >= 0 && i < experienceRequiredPerLevel.Length) ? experienceRequiredPerLevel[i] : 0;
+        }
     }
 
     private void UpdateLevel()

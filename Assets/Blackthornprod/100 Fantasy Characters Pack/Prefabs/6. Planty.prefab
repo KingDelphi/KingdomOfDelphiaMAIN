@@ -521,7 +521,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9159621023701951812}
   - component: {fileID: 9159621023701951815}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -614,7 +614,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9159621025068395390}
   - component: {fileID: 9159621025068395385}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Head
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -712,9 +712,9 @@ GameObject:
   - component: {fileID: 7650043401932285761}
   - component: {fileID: 5855943518459939599}
   - component: {fileID: -7944695330472640532}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: 6. Planty
-  m_TagString: Untagged
+  m_TagString: Monster
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

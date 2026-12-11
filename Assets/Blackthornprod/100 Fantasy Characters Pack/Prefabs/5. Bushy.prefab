@@ -527,9 +527,9 @@ GameObject:
   - component: {fileID: 2537898570345169689}
   - component: {fileID: 4192400079105280191}
   - component: {fileID: -8539225192374768118}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: 5. Bushy
-  m_TagString: Untagged
+  m_TagString: Monster
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -770,7 +770,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8133178734733009188}
   - component: {fileID: 8133178734733009187}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
