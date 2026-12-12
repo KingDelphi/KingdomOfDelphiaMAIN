@@ -120,6 +120,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
 
     public bool secondQuestActive;
     public bool secondQuestKillFinished;
+    public bool secondQuestTurnedIn; // Tio Juancho ya entregó la recompensa de la segunda misión
 
     public int tioJuaneteCount;
 
@@ -135,6 +136,8 @@ public class QuestSystem : MonoBehaviour, ISaveable
 
     public void AddFirstQuest()
     {
+        if (firstQuestActive) return; // ya está activa: no duplicar objetivos
+
         // Agregar los objetivos individuales
         quest1.objectives.Add(new QuestObjective("Kill 12 Yitopo", 12));
         quest1.objectives.Add(new QuestObjective("Kill 8 Yotepo", 8));
@@ -197,12 +200,12 @@ public class QuestSystem : MonoBehaviour, ISaveable
         // Verificar si se ha completado la primera tarea de los enemigos
             if (firstQuestActive && yitopoCount >= 12 && yotepoCount >= 8 && ranitomaCount >= 10 && ranotemaCount >= 6)
             {
-                Debug.Log("You have killed 12 Yitopo, 8 Yotepo, 10 Ranitoma & 6 Ranotema. If you have all the ingredients, go talk to Tio Juancho.");
+                ChatSystem.Info("You have killed 12 Yitopo, 8 Yotepo, 10 Ranitoma & 6 Ranotema. If you have all the ingredients, go talk to Tio Juancho.");
                 firstQuestKillFinished = true;
             }
             else
             {
-                Debug.Log("You have killed " + yitopoCount + "/12 Yitopo, " + yotepoCount + "/8 Yotepo, " + ranitomaCount + "/10 Ranitoma & " + ranotemaCount + "/6 Ranotema.");
+                ChatSystem.Info("You have killed " + yitopoCount + "/12 Yitopo, " + yotepoCount + "/8 Yotepo, " + ranitomaCount + "/10 Ranitoma & " + ranotemaCount + "/6 Ranotema.");
             }
     }
 
@@ -211,7 +214,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
         // Verificar si se ha completado la primera tarea de los enemigos
             if (secondQuestActive && tioJuaneteCount >= 1)
             {
-                Debug.Log("You have defeated Tio Juanete. Go talk to Tio Juancho.");
+                ChatSystem.Info("You have defeated Tio Juanete. Go talk to Tio Juancho.");
                 secondQuestKillFinished = true;
             }
     }
@@ -250,17 +253,19 @@ public class QuestSystem : MonoBehaviour, ISaveable
         // Verificar si se ha completado la primera tarea de los elementos recogidos
             if (firstQuestActive && chickenLegCount >= 20 && porkHamCount >= 12 && baconCount >= 6 && honeyInfusedBaconCount >= 2)
             {
-                Debug.Log("You have collected 20 Chicken Legs, 12 Pork Hams, 6 Bacons & 2 Honey-Infused Bacons. If you have killed all the monster, go talk to Tio Juancho.");
+                ChatSystem.Info("You have collected 20 Chicken Legs, 12 Pork Hams, 6 Bacons & 2 Honey-Infused Bacons. If you have killed all the monster, go talk to Tio Juancho.");
                 firstQuestItemFinished = true;
             }
             else
             {
-                Debug.Log("You have collected " + chickenLegCount + "/20 Chicken Legs, " + porkHamCount + "/12 Pork Hams, " + baconCount + "/6 Bacons & " + honeyInfusedBaconCount + "/2 Honey-Infused Bacon.");
+                ChatSystem.Info("You have collected " + chickenLegCount + "/20 Chicken Legs, " + porkHamCount + "/12 Pork Hams, " + baconCount + "/6 Bacons & " + honeyInfusedBaconCount + "/2 Honey-Infused Bacon.");
             }
     }
 
     public void AddSecondQuest()
     {
+        if (secondQuestActive) return; // ya está activa: no duplicar objetivos
+
         // Agregar los objetivos individuales
         quest2.objectives.Add(new QuestObjective("Defeat 1 Tio Juanete", 1));
 
@@ -271,6 +276,48 @@ public class QuestSystem : MonoBehaviour, ISaveable
 
         quests.Add(quest2); // Agregar la segunda quest a la lista de quests
         secondQuestActive = true;
+    }
+
+    // ------------------------------------------------------------------
+    // Para el panel de misiones activas (QuestTracker)
+    // ------------------------------------------------------------------
+
+    private static string Row(string label, int current, int required)
+    {
+        int c = Mathf.Min(current, required);
+        string color = c >= required ? "#8BE28B" : "#FFFFFF";
+        return "<color=" + color + ">- " + label + " " + c + "/" + required + "</color>";
+    }
+
+    /// <summary>Agrega al panel las líneas de las misiones activas (con formato de color).</summary>
+    public void FillTracker(List<string> lines)
+    {
+        if (firstQuestActive && !secondQuestActive)
+        {
+            lines.Add("<b><color=#FFD54F>" + quest1.questTitle + "</color></b>");
+            if (firstQuestKillFinished && firstQuestItemFinished)
+            {
+                lines.Add("<color=#8BE28B>- Return to Tio Juancho</color>");
+            }
+            else
+            {
+                lines.Add(Row("Yitopo", yitopoCount, 12));
+                lines.Add(Row("Yotepo", yotepoCount, 8));
+                lines.Add(Row("Ranitoma", ranitomaCount, 10));
+                lines.Add(Row("Ranotema", ranotemaCount, 6));
+                lines.Add(Row("Chicken Leg", chickenLegCount, 20));
+                lines.Add(Row("Pork Ham", porkHamCount, 12));
+                lines.Add(Row("Bacon", baconCount, 6));
+                lines.Add(Row("Honey-Infused Bacon", honeyInfusedBaconCount, 2));
+            }
+        }
+
+        if (secondQuestActive && !secondQuestTurnedIn)
+        {
+            lines.Add("<b><color=#FFD54F>" + quest2.questTitle + "</color></b>");
+            if (secondQuestKillFinished) lines.Add("<color=#8BE28B>- Return to Tio Juancho</color>");
+            else lines.Add(Row("Tio Juanete", tioJuaneteCount, 1));
+        }
     }
 
     // Obtener una misión por ID
@@ -423,6 +470,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
         saveData.secondQuestActive = secondQuestActive;
         saveData.secondQuestKillFinished = secondQuestKillFinished;
         saveData.tioJuaneteCount = tioJuaneteCount;
+        saveData.secondQuestTurnedIn = secondQuestTurnedIn;
 
         return saveData;
     }
@@ -484,6 +532,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
         secondQuestActive = saveData.secondQuestActive;
         secondQuestKillFinished = saveData.secondQuestKillFinished;
         tioJuaneteCount = saveData.tioJuaneteCount;
+        secondQuestTurnedIn = saveData.secondQuestTurnedIn;
     }
     else
     {
@@ -512,6 +561,7 @@ public class QuestSystemSaveData
     public int honeyInfusedBaconCount;
     public bool secondQuestActive;
     public bool secondQuestKillFinished;
+    public bool secondQuestTurnedIn;
     public int tioJuaneteCount;
 
     // Constructor vacío

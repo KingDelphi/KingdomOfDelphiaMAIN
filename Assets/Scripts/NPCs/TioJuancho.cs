@@ -23,6 +23,14 @@ public class TioJuancho : MonoBehaviour
 
     private bool isClickable = true;
 
+    // El QuestSystem del héroe de ESTE jugador (no el primer objeto "Player" de la escena)
+    private QuestSystem LocalQuests()
+    {
+        Player p = GameManager.Instance != null ? GameManager.Instance.player : null;
+        QuestSystem q = p != null ? p.GetComponent<QuestSystem>() : null;
+        return q != null ? q : GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
+    }
+
     private void Start()
     {
         // Inicializar variables de tarea
@@ -60,7 +68,7 @@ public class TioJuancho : MonoBehaviour
         if (!taskAssigned && !firstClick)
         {
             // Obtener el componente "QuestSystem" del GameObject del jugador
-            QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
+            QuestSystem questSystem = LocalQuests();
             if (questSystem != null)
             {
                 AssignFirstTask(); // Agregar la primera misión al QuestSystem
@@ -85,7 +93,7 @@ public class TioJuancho : MonoBehaviour
         ChatSystem.Npc("Tio Juancho", "Well done! Now you have a new task. Defeat my brother 'Tio Juanete' to earn a reward.");
         
         // Obtener el componente "QuestSystem" del GameObject del jugador
-        QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
+        QuestSystem questSystem = LocalQuests();
         if (questSystem != null)
         {
             questSystem.AddSecondQuest();
@@ -98,11 +106,12 @@ public class TioJuancho : MonoBehaviour
 
     public void BossDefeated()
     {
-        QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
+        QuestSystem questSystem = LocalQuests();
         // Verificar si se ha completado la segunda tarea
-        if (!secondTaskCompleted && questSystem.secondQuestKillFinished)
+        if (!secondTaskCompleted && questSystem.secondQuestKillFinished && !questSystem.secondQuestTurnedIn)
         {
             secondTaskCompleted = true;
+            questSystem.secondQuestTurnedIn = true; // se guarda: la recompensa no se repite al volver a entrar
             GiveOldPendant();
             ChatSystem.Info("Congratulations! You have completed all tasks.");
         }
@@ -238,7 +247,7 @@ public class TioJuancho : MonoBehaviour
 
     public void StartDialog()
     {
-        QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
+        QuestSystem questSystem = LocalQuests();
         if (firstClick && isClickable && !questSystem.zeroQuestFinished)
         {
             ChatSystem.Npc("Tio Juancho", "Hey there, adventurer! Welcome to my humble tavern. Looking for a drink or a quest, perhaps? Well, you're in luck! I have a special gift for you, just because you caught my attention. Take a look at what I've got:");
@@ -256,11 +265,11 @@ public class TioJuancho : MonoBehaviour
                 AssignFirstTask();
                 taskAssigned = true;
             }
-            else if (!secondTaskCompleted && questSystem.firstQuestKillFinished && questSystem.firstQuestItemFinished)
+            else if (!secondTaskCompleted && !questSystem.secondQuestActive && questSystem.firstQuestKillFinished && questSystem.firstQuestItemFinished)
             {
                 StartSecondTask();
             }
-            else if (questSystem.secondQuestKillFinished && !secondTaskCompleted)
+            else if (questSystem.secondQuestKillFinished && !secondTaskCompleted && !questSystem.secondQuestTurnedIn)
             {
                 BossDefeated();
             }
@@ -275,7 +284,7 @@ public class TioJuancho : MonoBehaviour
     {
         ChatSystem.Npc("Tio Juancho", "I have a task for you, adventurer. Help me defeat the monsters that have been causing trouble around here. I need you to defeat 12 Yitopos, 8 Yotepos, 10 Ranitomas, and 6 Ranotemas. Once you complete this task, come back to me for a reward.");
         
-        QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
+        QuestSystem questSystem = LocalQuests();
         if (questSystem != null)
         {
             questSystem.AddFirstQuest();
@@ -307,7 +316,9 @@ public class TioJuancho : MonoBehaviour
         
         if (gearItem != null)
         {
-            playerInventory.AddItemToInventory(gearItem);
+            PlayerInventory inv = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
+            if (inv == null) inv = FindObjectOfType<PlayerInventory>();
+            if (inv != null) inv.AddItemToInventory(gearItem);
         }
         else
         {
