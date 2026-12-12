@@ -19,6 +19,12 @@ public class WeakenedDestroyer : MonoBehaviour
     public float stoppingDistance = 1.5f; // Distancia de detención antes de la colisión
 
     public string monsterName = "Weakened Destroyer";
+
+    private Quaternion textBaseRotation = Quaternion.identity;
+    private Transform healthCanvasTransform;
+    private Quaternion healthBaseRotation = Quaternion.identity;
+    private Vector3 textBaseOffset;
+    private Vector3 healthBaseOffset;
     private TextMeshPro textMeshPro;
     private Animator animator;
 
@@ -32,6 +38,23 @@ public class WeakenedDestroyer : MonoBehaviour
     private void Start()
     {
         textMeshPro = GetComponentInChildren<TextMeshPro>();
+        if (textMeshPro != null)
+        {
+            textBaseRotation = textMeshPro.transform.rotation;
+            textBaseOffset = Quaternion.Inverse(transform.rotation) * (textMeshPro.transform.position - transform.position);
+        }
+
+        Monsters monsterData = GetComponent<Monsters>();
+        if (monsterData != null && monsterData.healthBar != null)
+        {
+            Canvas healthCanvas = monsterData.healthBar.GetComponentInParent<Canvas>();
+            if (healthCanvas != null)
+            {
+                healthCanvasTransform = healthCanvas.transform;
+                healthBaseRotation = healthCanvasTransform.rotation;
+                healthBaseOffset = Quaternion.Inverse(transform.rotation) * (healthCanvasTransform.position - transform.position);
+            }
+        }
         playerTransform = GameObject.FindGameObjectWithTag("Player").transform;
         spawnPoint = transform.position;
         isFollowingPlayer = false;
@@ -123,18 +146,39 @@ public class WeakenedDestroyer : MonoBehaviour
         }
     }
 
+    private MonsterAttack myAttack;
+
     private void OnEnable()
     {
-        MonsterAttack.OnAttack += PlayAnimation;
+        myAttack = GetComponent<MonsterAttack>();
+        if (myAttack == null) myAttack = GetComponentInParent<MonsterAttack>();
+        if (myAttack != null) myAttack.OnAttackPerformed += PlayAnimation;
+        else Debug.LogWarning(monsterName + ": no MonsterAttack found on this monster.", this);
     }
 
     private void OnDisable()
     {
-        MonsterAttack.OnAttack -= PlayAnimation;
+        if (myAttack != null) myAttack.OnAttackPerformed -= PlayAnimation;
+    }
+
+    // Keep the name text and health bar upright AND in the same spot above the
+    // monster when the body flips to face left.
+    private void LateUpdate()
+    {
+        if (textMeshPro != null)
+        {
+            textMeshPro.transform.rotation = textBaseRotation;
+            textMeshPro.transform.position = transform.position + textBaseOffset;
+        }
+        if (healthCanvasTransform != null)
+        {
+            healthCanvasTransform.rotation = healthBaseRotation;
+            healthCanvasTransform.position = transform.position + healthBaseOffset;
+        }
     }
 
     private void PlayAnimation()
     {
-        animator.Play("SlashMelee1H", 0);
+        animator.Play("SlashMeleePaired", 0);
     }
 }
