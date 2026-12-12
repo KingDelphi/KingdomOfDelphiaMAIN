@@ -11,10 +11,10 @@ using TMPro;
 /// </summary>
 public class LegalLinks : MonoBehaviour
 {
-    // >>> EDIT THESE THREE LINES when your website / pages are ready <<<
-    public const string TermsUrl   = "https://YOUR-SITE-HERE/terms";
-    public const string PrivacyUrl = "https://YOUR-SITE-HERE/privacy";
-    public const string SupportUrl = "mailto:YOUR-EMAIL-HERE";
+    // >>> Replace USERNAME with your GitHub username in the first two lines <<<
+    public const string TermsUrl   = "https://kingdelphi.github.io/delphia-legal/terms.html";
+    public const string PrivacyUrl = "https://kingdelphi.github.io/delphia-legal/privacy.html";
+    public const string SupportUrl = "mailto:delphielinfinito@gmail.com";
 
     static LegalLinks instance;
 
@@ -24,7 +24,7 @@ public class LegalLinks : MonoBehaviour
 
     static void Open(string url)
     {
-        if (string.IsNullOrEmpty(url) || url.Contains("YOUR-"))
+        if (string.IsNullOrEmpty(url) || url.Contains("USERNAME"))
         {
             GameNotice.Show("This link is not available yet.", NoticeType.Info);
             return;

@@ -18,6 +18,7 @@ public class DiamondStorePanel : MonoBehaviour
     TextMeshProUGUI status;
     int scrollBalance; string scrollExpiry = ""; bool scrollOk;
     List<string> owned = new List<string>(); bool ownedOk;
+    bool storeClosed; // true = la tienda se muestra completa pero no se puede pagar (beta)
 
     static readonly Color Bg = new Color(0.08f, 0.09f, 0.13f, 0.97f);
     static readonly Color Card = new Color(0.16f, 0.18f, 0.25f, 1f);
@@ -87,10 +88,11 @@ public class DiamondStorePanel : MonoBehaviour
     IEnumerator Refresh()
     {
         status.text = "Loading...";
-        bool a = false, b = false;
+        bool a = false, b = false, c2 = false;
         StartCoroutine(LifeScrollApi.GetInfo((ok, bal, exp) => { scrollOk = ok; scrollBalance = bal; scrollExpiry = exp; a = true; }));
         StartCoroutine(BackpackApi.GetOwned((ok, list) => { ownedOk = ok; owned = list; b = true; AccountBackpack.SetOwned(list); }));
-        while (!(a && b)) yield return null;
+        StartCoroutine(StoreStatusApi.IsOpen(open => { storeClosed = !open; c2 = true; }));
+        while (!(a && b && c2)) yield return null;
         status.text = (scrollOk && ownedOk) ? "" : "Could not reach the server. Showing what is available.";
         status.color = new Color(1f, 0.6f, 0.4f);
         Rebuild();
@@ -99,6 +101,11 @@ public class DiamondStorePanel : MonoBehaviour
     void Rebuild()
     {
         for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
+
+        if (storeClosed)
+        {
+            Row("This game is in beta and sales are not available yet. Everything shown here is the final store; purchases will open soon.", "", null, null);
+        }
 
         Header("LIFE SCROLL");
         string have = scrollOk ? "You have " + scrollBalance + (scrollBalance == 1 ? " scroll" : " scrolls") : "Scrolls: unavailable";
@@ -210,6 +217,12 @@ public class DiamondStorePanel : MonoBehaviour
     void Buy(string product)
     {
         if (buying) return;
+        if (storeClosed)
+        {
+            status.color = new Color(1f, 0.6f, 0.4f);
+            status.text = "This game is in beta and sales are not available yet.";
+            return;
+        }
         StartCoroutine(BuyRoutine(product));
     }
 
