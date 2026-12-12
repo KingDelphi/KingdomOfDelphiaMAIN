@@ -120,7 +120,7 @@ public class Cerebrito : MonoBehaviour, IHeroXp
         }
 
         // Vomit
-        if (Input.GetKeyDown(KeyCode.Alpha1) && vomitTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && vomitTimer <= 0)
         {
             Vomit();
         }
@@ -137,7 +137,7 @@ public class Cerebrito : MonoBehaviour, IHeroXp
         }
 
         // Zombie Breath
-        if (Input.GetKeyDown(KeyCode.Alpha2) && zombieBreathTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha2) && zombieBreathTimer <= 0)
         {
             ZombieBreath();
         }

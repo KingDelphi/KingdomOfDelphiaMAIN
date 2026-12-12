@@ -82,7 +82,7 @@ public class TioJuancho : MonoBehaviour
     private void StartSecondTask()
     {
         // Encargar la segunda tarea (matar al jefe)
-        Debug.Log("Well done! Now you have a new task. Defeat my brother 'Tio Juanete' to earn a reward.");
+        ChatSystem.Npc("Tio Juancho", "Well done! Now you have a new task. Defeat my brother 'Tio Juanete' to earn a reward.");
         
         // Obtener el componente "QuestSystem" del GameObject del jugador
         QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
@@ -104,12 +104,12 @@ public class TioJuancho : MonoBehaviour
         {
             secondTaskCompleted = true;
             GiveOldPendant();
-            Debug.Log("Congratulations! You have completed all tasks.");
+            ChatSystem.Info("Congratulations! You have completed all tasks.");
         }
     }
     
     public void Update() {
-        if(Input.GetKeyDown(KeyCode.R)) {
+        if(TypingGate.KeyDown(KeyCode.R)) {
          OpenShop();
         }
         
@@ -241,7 +241,7 @@ public class TioJuancho : MonoBehaviour
         QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
         if (firstClick && isClickable && !questSystem.zeroQuestFinished)
         {
-            Debug.Log("Tio Juancho: Hey there, adventurer! Welcome to my humble tavern. Looking for a drink or a quest, perhaps? Well, you're in luck! I have a special gift for you, just because you caught my attention. Take a look at what I've got:");
+            ChatSystem.Npc("Tio Juancho", "Hey there, adventurer! Welcome to my humble tavern. Looking for a drink or a quest, perhaps? Well, you're in luck! I have a special gift for you, just because you caught my attention. Take a look at what I've got:");
 
             GiveGift();
             firstClick = false;
@@ -250,7 +250,7 @@ public class TioJuancho : MonoBehaviour
         }
         else
         {
-            Debug.Log("Tio Juancho: Oh, it's you again!");
+            ChatSystem.Npc("Tio Juancho", "Oh, it's you again!");
             if (!taskAssigned && !questSystem.firstQuestActive)
             {
                 AssignFirstTask();
@@ -266,14 +266,14 @@ public class TioJuancho : MonoBehaviour
             }
             else
             {
-                Debug.Log("Tio Juancho: Sorry, but I'm all out of tasks for now. Come back later!");
+                ChatSystem.Npc("Tio Juancho", "Sorry, but I'm all out of tasks for now. Come back later!");
             }
         }
     }
 
     private void AssignFirstTask()
     {
-        Debug.Log("Tio Juancho: I have a task for you, adventurer. Help me defeat the monsters that have been causing trouble around here. I need you to defeat 12 Yitopos, 8 Yotepos, 10 Ranitomas, and 6 Ranotemas. Once you complete this task, come back to me for a reward.");
+        ChatSystem.Npc("Tio Juancho", "I have a task for you, adventurer. Help me defeat the monsters that have been causing trouble around here. I need you to defeat 12 Yitopos, 8 Yotepos, 10 Ranitomas, and 6 Ranotemas. Once you complete this task, come back to me for a reward.");
         
         QuestSystem questSystem = GameObject.FindGameObjectWithTag("Player").GetComponent<QuestSystem>();
         if (questSystem != null)
@@ -289,20 +289,20 @@ public class TioJuancho : MonoBehaviour
     private void GiveGift()
     {
         GetLoot();
-        Debug.Log("- Wooden Stick");
-        Debug.Log("- Wooden Shield");
-        Debug.Log("- Leather Boots");
-        Debug.Log("- Leather Armor");
-        Debug.Log("- Leather Legs");
-        Debug.Log("- Leather Helmet");
-        Debug.Log("- Wooden Ring");
-        Debug.Log("- 12 Small Health Potions");
-        Debug.Log("- 8 Small Mana Potions");
+        ChatSystem.Info("You received: Wooden Stick");
+        ChatSystem.Info("You received: Wooden Shield");
+        ChatSystem.Info("You received: Leather Boots");
+        ChatSystem.Info("You received: Leather Armor");
+        ChatSystem.Info("You received: Leather Legs");
+        ChatSystem.Info("You received: Leather Helmet");
+        ChatSystem.Info("You received: Wooden Ring");
+        ChatSystem.Info("You received: 12 Small Health Potions");
+        ChatSystem.Info("You received: 8 Small Mana Potions");
     }
 
     private void GiveOldPendant()
     {
-        Debug.Log("- Old Pendant");
+        ChatSystem.Info("You received: Old Pendant");
         GearItem gearItem = GearItemManager.Instance.GetGearItemByName("Old Pendant");
         
         if (gearItem != null)

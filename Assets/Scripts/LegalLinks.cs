@@ -35,20 +35,49 @@ public class LegalLinks : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
-        if (instance != null) return;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Ensure();
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        Ensure();
+    }
+
+    // Si algo destruyó los enlaces (por ejemplo al volver al login), se vuelven a crear
+    static void Ensure()
+    {
+        if (instance != null)
+        {
+            instance.Refresh();
+            return;
+        }
+
         var go = new GameObject("LegalLinks");
         DontDestroyOnLoad(go);
         instance = go.AddComponent<LegalLinks>();
         instance.Build();
-        SceneManager.sceneLoaded += (s, m) => instance.Refresh();
         instance.Refresh();
     }
 
     GameObject root;
+    float nextCheck;
 
+    // Solo se ven en el login / selección de personaje: nunca con un héroe ya en juego
     void Refresh()
     {
-        if (root != null) root.SetActive(SceneManager.GetActiveScene().buildIndex == 0);
+        if (root == null) return;
+        bool inGame = GameManager.Instance != null && GameManager.Instance.player != null;
+        bool show = SceneManager.GetActiveScene().buildIndex == 0 && !inGame;
+        if (root.activeSelf != show) root.SetActive(show);
+    }
+
+    void Update()
+    {
+        if (Time.unscaledTime < nextCheck) return;
+        nextCheck = Time.unscaledTime + 0.5f;
+        Refresh();
     }
 
     void Build()

@@ -20,7 +20,7 @@ public class XpHud : MonoBehaviour
     // Ajusta aquí la posición si choca con otra parte de tu interfaz
     const float BarWidth = 640f;
     const float BarHeight = 20f;
-    const float BarBottomMargin = 8f;
+    const float BarTopMargin = 8f;      // distancia al borde de arriba
     const float MinSecondsForRate = 20f;   // antes de esto el XP/h sería engañoso
 
     static XpHud instance;
@@ -41,6 +41,19 @@ public class XpHud : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
+        // Si algo destruye el HUD (por ejemplo al volver al login), se vuelve a crear al cargar la escena
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Ensure();
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        Ensure();
+    }
+
+    static void Ensure()
+    {
         if (instance != null) return;
         var go = new GameObject("XpHud");
         DontDestroyOnLoad(go);
@@ -50,6 +63,8 @@ public class XpHud : MonoBehaviour
 
     void Update()
     {
+        if (root == null) return;
+
         if (Time.unscaledTime >= nextFind)
         {
             nextFind = Time.unscaledTime + 0.5f;
@@ -154,9 +169,9 @@ public class XpHud : MonoBehaviour
 
         // Barra
         var bar = NewRect("XpBar", canvasGo.transform);
-        bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0f);
-        bar.pivot = new Vector2(0.5f, 0f);
-        bar.anchoredPosition = new Vector2(0, BarBottomMargin);
+        bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 1f);
+        bar.pivot = new Vector2(0.5f, 1f);
+        bar.anchoredPosition = new Vector2(0, -BarTopMargin);
         bar.sizeDelta = new Vector2(BarWidth, BarHeight);
         var bg = bar.gameObject.AddComponent<Image>();
         bg.color = new Color(0f, 0f, 0f, 0.55f);
@@ -182,9 +197,9 @@ public class XpHud : MonoBehaviour
 
         // Fila XP/h + Reset (sutil)
         var row = NewRect("RateRow", canvasGo.transform);
-        row.anchorMin = row.anchorMax = new Vector2(0.5f, 0f);
-        row.pivot = new Vector2(0.5f, 0f);
-        row.anchoredPosition = new Vector2(0, BarBottomMargin + BarHeight + 4f);
+        row.anchorMin = row.anchorMax = new Vector2(0.5f, 1f);
+        row.pivot = new Vector2(0.5f, 1f);
+        row.anchoredPosition = new Vector2(0, -(BarTopMargin + BarHeight + 4f));
         row.sizeDelta = new Vector2(BarWidth, 22f);
         var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
         h.childAlignment = TextAnchor.MiddleCenter;

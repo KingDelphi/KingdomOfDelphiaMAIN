@@ -112,7 +112,7 @@ public class ElGuardiaDeAcero : MonoBehaviour, IHeroXp
         if (!progressResolved) LoadProgress();
 
         // Drink Beer
-        if (Input.GetKeyDown(KeyCode.Alpha1) && drinkBeerTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && drinkBeerTimer <= 0)
         {
             DrinkBeer();
         }

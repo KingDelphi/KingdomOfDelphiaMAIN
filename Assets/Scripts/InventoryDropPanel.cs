@@ -31,7 +31,7 @@ public class InventoryDropPanel : MonoBehaviour
 
     private void Update()
     {
-        if (!Input.GetKeyDown(ToggleKey)) return;
+        if (!TypingGate.KeyDown(ToggleKey)) return;
 
         // No abrir mientras se escribe en un campo de texto
         if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null &&

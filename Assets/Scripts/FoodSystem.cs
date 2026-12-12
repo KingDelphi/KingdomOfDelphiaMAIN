@@ -19,7 +19,7 @@ public class FoodSystem : MonoBehaviour
     void Update()
     {
         // Consumir comida al presionar la tecla "F"
-        if (Input.GetKeyDown(KeyCode.F))
+        if (TypingGate.KeyDown(KeyCode.F))
         {
             ConsumeFood();
         }

@@ -186,12 +186,12 @@ public class Player : NetworkBehaviour
 
         if (isDead) return; // muerto: sin pociones
 
-        if (Input.GetKeyDown(KeyCode.Q))
+        if (TypingGate.KeyDown(KeyCode.Q))
         {
             ConsumeHealthPotion();
         }
 
-        if (Input.GetKeyDown(KeyCode.E))
+        if (TypingGate.KeyDown(KeyCode.E))
         {
             ConsumeManaPotion();
         }
@@ -1015,6 +1015,25 @@ public class Player : NetworkBehaviour
         }
         
         GameManager.Instance.DeactivatePlayersInScene();
+    }
+
+    // ------------------------------------------------------------------
+    // Chat (ver ChatSystem.cs)
+    // ------------------------------------------------------------------
+
+    /// <summary>Nombre que ven los demás jugadores. Para el chat.</summary>
+    public string ChatName()
+    {
+        string n = NetName.ToString();
+        if (string.IsNullOrEmpty(n)) n = LimitName(playerName);
+        return n;
+    }
+
+    /// <summary>Lo llama el dueño del héroe; le llega a todos. Cada cliente decide si lo muestra.</summary>
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RpcChatSay(string message)
+    {
+        ChatSystem.PlayerSaid(this, message);
     }
 
     public void PlayerVerification()

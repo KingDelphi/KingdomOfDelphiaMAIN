@@ -119,7 +119,7 @@ public class LaMomiaVerdulera : MonoBehaviour, IHeroXp
         }
 
         // Cast "Bad Words"
-        if (Input.GetKeyDown(KeyCode.Alpha1) && !isBadWordsActive)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && !isBadWordsActive)
         {
             BadWords();
         }

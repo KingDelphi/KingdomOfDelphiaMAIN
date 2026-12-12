@@ -84,8 +84,8 @@ public class CharacterController : NetworkBehaviour, ISaveable // SAVELOAD
         else if (Object.HasInputAuthority)
         {
             // GetAxisRaw: respuesta inmediata; el suavizado se hace en FixedUpdate
-            float horizontalInput = Input.GetAxisRaw("Horizontal");
-            float verticalInput = Input.GetAxisRaw("Vertical");
+            float horizontalInput = TypingGate.AxisRaw("Horizontal");
+            float verticalInput = TypingGate.AxisRaw("Vertical");
 
             // ClampMagnitude(1): la diagonal nunca es más rápida que una dirección simple
             moveInput = Vector2.ClampMagnitude(new Vector2(horizontalInput, verticalInput), 1f);

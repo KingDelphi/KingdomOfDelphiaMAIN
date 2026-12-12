@@ -124,7 +124,7 @@ public class Lobin : MonoBehaviour, IHeroXp
         }
 
         // Eat Meat
-        if (Input.GetKeyDown(KeyCode.Alpha1) && eatMeatTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && eatMeatTimer <= 0)
         {
             EatMeat();
         }
@@ -141,7 +141,7 @@ public class Lobin : MonoBehaviour, IHeroXp
         }
 
         // Roar
-        if (Input.GetKeyDown(KeyCode.Alpha2) && roarTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha2) && roarTimer <= 0)
         {
             Roar();
         }

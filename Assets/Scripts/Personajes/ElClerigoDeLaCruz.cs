@@ -108,7 +108,7 @@ public class ElClerigoDeLaCruz : MonoBehaviour, IHeroXp
         if (!progressResolved) LoadProgress();
 
         // Little Prayer
-        if (Input.GetKeyDown(KeyCode.Alpha1) && littlePrayerTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && littlePrayerTimer <= 0)
         {
             LittlePrayer();
         }

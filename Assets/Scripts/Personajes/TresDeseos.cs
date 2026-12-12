@@ -130,7 +130,7 @@ public class TresDeseos : MonoBehaviour, IHeroXp
         }
 
         // Cast "First Wish"
-        if (Input.GetKeyDown(KeyCode.Alpha1) && !isFirstWishActive)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && !isFirstWishActive)
         {
             FirstWish();
         }
@@ -155,7 +155,7 @@ public class TresDeseos : MonoBehaviour, IHeroXp
         }
 
         // Cast "Second Wish"
-        if (Input.GetKeyDown(KeyCode.Alpha2) && !isSecondWishActive)
+        if (TypingGate.KeyDown(KeyCode.Alpha2) && !isSecondWishActive)
         {
             SecondWish();
         }

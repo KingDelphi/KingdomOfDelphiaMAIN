@@ -117,7 +117,7 @@ public class Esqueletico : MonoBehaviour, IHeroXp
         }
 
         // Throw Hammer
-        if (Input.GetKeyDown(KeyCode.Alpha1) && throwHammerTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && throwHammerTimer <= 0)
         {
             PlayerAttack playerAttack = GetComponent<PlayerAttack>();
             if (playerAttack.selectedMonster != null)

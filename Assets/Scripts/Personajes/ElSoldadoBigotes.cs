@@ -113,7 +113,7 @@ public class ElSoldadoBigotes : MonoBehaviour, IHeroXp
         if (!progressResolved) LoadProgress();
 
         // Lick Whiskers
-        if (Input.GetKeyDown(KeyCode.Alpha1) && lickWhiskersTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha1) && lickWhiskersTimer <= 0)
         {
             LickWhiskers();
         }
@@ -130,7 +130,7 @@ public class ElSoldadoBigotes : MonoBehaviour, IHeroXp
         }
 
         // Roar
-        if (Input.GetKeyDown(KeyCode.Alpha2) && roarTimer <= 0)
+        if (TypingGate.KeyDown(KeyCode.Alpha2) && roarTimer <= 0)
         {
             Roar();
         }
