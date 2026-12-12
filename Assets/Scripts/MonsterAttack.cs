@@ -24,6 +24,9 @@ public class MonsterAttack : MonoBehaviour
     public delegate void AttackAction();
     public static event AttackAction OnAttack;
 
+    // Evento de instancia: se dispara solo para ESTE monstruo.
+    public event System.Action OnAttackPerformed;
+
     private Animator animator; // Agrega esta variable
 
     public bool hasRunAnimation = false; // Agrega esta variable
@@ -89,6 +92,7 @@ public class MonsterAttack : MonoBehaviour
 
         // Llamar al evento OnAttack para notificar a los scripts específicos del monstruo
         OnAttack?.Invoke();
+        OnAttackPerformed?.Invoke();
 
         // Calcular el daño del ataque basado en un rango aleatorio
         float attackDamage = Random.Range(attackDamageMin, attackDamageMax);

@@ -123,14 +123,19 @@ public class AlianzaDelphi : MonoBehaviour
         }
     }
 
+    private MonsterAttack myAttack;
+
     private void OnEnable()
     {
-        MonsterAttack.OnAttack += PlayAnimation;
+        myAttack = GetComponent<MonsterAttack>();
+        if (myAttack == null) myAttack = GetComponentInParent<MonsterAttack>();
+        if (myAttack != null) myAttack.OnAttackPerformed += PlayAnimation;
+        else Debug.LogWarning("AlianzaDelphi: no MonsterAttack found on this monster.", this);
     }
 
     private void OnDisable()
     {
-        MonsterAttack.OnAttack -= PlayAnimation;
+        if (myAttack != null) myAttack.OnAttackPerformed -= PlayAnimation;
     }
 
     private void PlayAnimation()
