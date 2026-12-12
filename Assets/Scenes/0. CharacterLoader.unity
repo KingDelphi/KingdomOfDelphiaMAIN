@@ -38606,9 +38606,9 @@ MonoBehaviour:
       itemType: 7
     - quantity: 0
       itemName: Old Pendant
-      rarity: 7
+      rarity: 3
       hp: 25
-      mana: 35
+      mana: 25
       movementSpeed: 0
       criticalChance: 0
       criticalBonus: 0
@@ -38618,7 +38618,7 @@ MonoBehaviour:
       physicalDefense: 0
       demonDefense: 0
       hollyDefense: 0
-      weight: 5
+      weight: 4
       hpRegen: 0
       manaRegen: 0
       effectDuration: 0

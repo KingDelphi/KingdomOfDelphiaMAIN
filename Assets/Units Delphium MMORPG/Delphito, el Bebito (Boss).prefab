@@ -834,7 +834,7 @@ MonoBehaviour:
     criticalBonus: 0
     physicalAttack: 0
     demonAttack: 0
-    hollyAttack: 10
+    hollyAttack: 16
     physicalDefense: 0
     demonDefense: 0
     hollyDefense: 0
@@ -863,6 +863,7 @@ MonoBehaviour:
   disappearanceEffect: {fileID: 4052147887382748316, guid: a3ed7b637f70445e4b149619403abbad, type: 3}
   stoppingDistance: 1.5
   monsterName: Delphito
+  attackStateName: SlashMelee1H
 --- !u!50 &844969542863159333
 Rigidbody2D:
   serializedVersion: 5

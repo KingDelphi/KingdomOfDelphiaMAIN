@@ -3730,6 +3730,7 @@ MonoBehaviour:
   disappearanceEffect: {fileID: 4052147887382748316, guid: a3ed7b637f70445e4b149619403abbad, type: 3}
   stoppingDistance: 1.5
   monsterName: Tolyn, la Pluma
+  attackStateName: SlashMelee1H
 --- !u!114 &6039795174432515467
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3842,12 +3843,12 @@ MonoBehaviour:
     hp: 0
     mana: 0
     movementSpeed: 0
-    criticalChance: 0.1
+    criticalChance: 0.05
     criticalBonus: 0.1
-    physicalAttack: 7
+    physicalAttack: 5
     demonAttack: 0
     hollyAttack: 0
-    physicalDefense: 3
+    physicalDefense: 0
     demonDefense: 0
     hollyDefense: 0
     weight: 6

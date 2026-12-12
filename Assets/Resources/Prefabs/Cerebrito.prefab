@@ -10075,6 +10075,7 @@ MonoBehaviour:
   honeyInfusedBaconCount: 0
   secondQuestActive: 0
   secondQuestKillFinished: 0
+  secondQuestTurnedIn: 0
   tioJuaneteCount: 0
 --- !u!114 &8777480694199374414
 MonoBehaviour:
