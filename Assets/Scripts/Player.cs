@@ -1036,6 +1036,13 @@ public class Player : NetworkBehaviour
         ChatSystem.PlayerSaid(this, message);
     }
 
+        /// <summary>Susurro: le llega a todos, pero solo lo muestra el jugador con ese nombre.</summary>
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RpcChatWhisper(string targetName, string message)
+    {
+        ChatSystem.WhisperReceived(this, targetName, message);
+    }
+
     public void PlayerVerification()
     {
         Debug.Log($"Player Verification: \n" +

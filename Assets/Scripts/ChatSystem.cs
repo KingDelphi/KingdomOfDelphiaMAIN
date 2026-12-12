@@ -84,6 +84,26 @@ public class ChatSystem : MonoBehaviour
         AddLine("<color=#9FC5E8>" + text + "</color>");
     }
 
+    /// <summary>La llama Player.RpcChatWhisper en TODOS los clientes; solo la ve el destinatario.</summary>
+    public static void WhisperReceived(Player sender, string targetName, string raw)
+    {
+        if (sender == null) return;
+
+        Player me = GameManager.Instance != null ? GameManager.Instance.player : null;
+        if (me == null || sender == me) return;
+        if (!SameName(Clean(me.ChatName()), Clean(targetName))) return; // no es para mí
+
+        string message = Clean(raw);
+        if (message.Length == 0) return;
+
+        string name = Clean(sender.ChatName());
+        if (IsMuted(name)) return;
+        if (filterOn) message = ChatFilter.Mask(message);
+
+        lastWhisperFrom = name;
+        AddLine("<color=#E1A6FF>From <b>" + name + "</b>:</color> " + message);
+    }
+
     /// <summary>La llama Player.RpcChatSay en TODOS los clientes cuando un héroe habla.</summary>
     public static void PlayerSaid(Player sender, string raw)
     {
@@ -96,6 +116,8 @@ public class ChatSystem : MonoBehaviour
         if (!mine && !CanSee(sender)) return; // no está en mi pantalla
 
         string name = Clean(sender.ChatName());
+        if (!mine && IsMuted(name)) return;
+        if (!mine && filterOn) message = ChatFilter.Mask(message);
         string color = mine ? "#A5D6A7" : "#FFFFFF";
         AddLine("<color=" + color + "><b>" + name + ":</b></color> " + message);
         ChatBubble.Show(sender, message);
@@ -156,6 +178,7 @@ public class ChatSystem : MonoBehaviour
         }
         instance = this;
 
+        LoadSettings();
         EnsureEventSystem();
         try { BuildUi(); }
         catch (System.Exception ex) { Debug.LogError("[Chat] Error al crear la UI: " + ex); }
@@ -277,22 +300,192 @@ public class ChatSystem : MonoBehaviour
 
         if (message.StartsWith("/"))
         {
-            Info("Chat commands are not available yet.");
+            HandleCommand(message);
             return;
         }
 
-        if (Time.unscaledTime - lastSend < MinSecondsBetweenMessages)
-        {
-            Info("You are typing too fast.");
-            return;
-        }
-        lastSend = Time.unscaledTime;
+        if (!RateOk()) return;
 
         Player p = GameManager.Instance != null ? GameManager.Instance.player : null;
         if (p == null) return;
 
         if (p.Object != null && p.Object.Id.IsValid && p.HasStateAuthority) p.RpcChatSay(message);
         else PlayerSaid(p, message); // sin red: solo se ve en esta pantalla
+    }
+
+    // ------------------------------------------------------------------
+    // Comandos, susurros, silenciar y filtro
+    // ------------------------------------------------------------------
+
+    private static readonly HashSet<string> muted = new HashSet<string>();
+    private static bool filterOn = true;
+    private static string lastWhisperFrom = "";
+
+    private static void LoadSettings()
+    {
+        try
+        {
+            filterOn = PlayerPrefs.GetInt("ChatFilter", 1) == 1;
+            muted.Clear();
+            foreach (string n in PlayerPrefs.GetString("ChatMuted", "").Split('|'))
+                if (n.Length > 0) muted.Add(n);
+        }
+        catch (System.Exception) { }
+    }
+
+    private static void SaveSettings()
+    {
+        try
+        {
+            PlayerPrefs.SetInt("ChatFilter", filterOn ? 1 : 0);
+            PlayerPrefs.SetString("ChatMuted", string.Join("|", new List<string>(muted).ToArray()));
+            PlayerPrefs.Save();
+        }
+        catch (System.Exception) { }
+    }
+
+    private static bool IsMuted(string name)
+    {
+        return muted.Contains(name.ToLowerInvariant());
+    }
+
+    private static bool SameName(string a, string b)
+    {
+        return string.Equals(a, b, System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Un mensaje por segundo (público y susurros comparten el límite)
+    private bool RateOk()
+    {
+        if (Time.unscaledTime - lastSend < MinSecondsBetweenMessages)
+        {
+            Info("You are typing too fast.");
+            return false;
+        }
+        lastSend = Time.unscaledTime;
+        return true;
+    }
+
+    // "/w Nombre mensaje": el nombre puede tener espacios, se busca entre los jugadores conectados
+    private static Player FindPlayerInArgs(string args, Player exclude, out string rest)
+    {
+        Player best = null;
+        int bestLength = 0;
+        rest = "";
+
+        foreach (Player p in FindObjectsOfType<Player>(true))
+        {
+            if (p == exclude) continue;
+            string n = Clean(p.ChatName());
+            if (n.Length == 0 || n.Length <= bestLength) continue;
+
+            bool exactly = SameName(args, n);
+            bool withText = args.Length > n.Length && args[n.Length] == ' ' &&
+                            args.StartsWith(n, System.StringComparison.OrdinalIgnoreCase);
+            if (!exactly && !withText) continue;
+
+            best = p;
+            bestLength = n.Length;
+            rest = args.Substring(n.Length).Trim();
+        }
+        return best;
+    }
+
+    private static Player FindPlayerByName(string name, Player exclude)
+    {
+        foreach (Player p in FindObjectsOfType<Player>(true))
+        {
+            if (p == exclude) continue;
+            if (SameName(Clean(p.ChatName()), name)) return p;
+        }
+        return null;
+    }
+
+    private void HandleCommand(string message)
+    {
+        int space = message.IndexOf(' ');
+        string cmd = (space < 0 ? message : message.Substring(0, space)).ToLowerInvariant();
+        string args = space < 0 ? "" : message.Substring(space + 1).Trim();
+        Player me = GameManager.Instance != null ? GameManager.Instance.player : null;
+
+        switch (cmd)
+        {
+            case "/w":
+            case "/whisper":
+            {
+                string rest;
+                Player target = FindPlayerInArgs(args, me, out rest);
+                if (target == null) Info("Player not found. Use: /w Name message");
+                else SendWhisper(me, target, rest);
+                break;
+            }
+            case "/r":
+            case "/reply":
+            {
+                if (lastWhisperFrom.Length == 0) { Info("Nobody has whispered to you yet."); break; }
+                Player target = FindPlayerByName(lastWhisperFrom, me);
+                if (target == null) Info(lastWhisperFrom + " is not online.");
+                else SendWhisper(me, target, args);
+                break;
+            }
+            case "/mute":
+            {
+                string name = args.Trim('"').Trim();
+                if (name.Length == 0) { Info("Use: /mute Name"); break; }
+                if (me != null && SameName(name, Clean(me.ChatName()))) { Info("You cannot mute yourself."); break; }
+                muted.Add(name.ToLowerInvariant());
+                SaveSettings();
+                Info("Muted " + name + ". Use /unmute " + name + " to undo.");
+                break;
+            }
+            case "/unmute":
+            {
+                string name = args.Trim('"').Trim();
+                if (name.Length == 0) { Info("Use: /unmute Name"); break; }
+                if (muted.Remove(name.ToLowerInvariant())) { SaveSettings(); Info("Unmuted " + name + "."); }
+                else Info(name + " was not muted.");
+                break;
+            }
+            case "/mutelist":
+            {
+                Info(muted.Count == 0 ? "You have not muted anyone." : "Muted: " + string.Join(", ", new List<string>(muted).ToArray()));
+                break;
+            }
+            case "/filter":
+            {
+                string a = args.ToLowerInvariant();
+                if (a == "on") filterOn = true;
+                else if (a == "off") filterOn = false;
+                else { Info("Language filter is " + (filterOn ? "ON" : "OFF") + ". Use: /filter on  or  /filter off"); break; }
+                SaveSettings();
+                Info("Language filter " + (filterOn ? "ON" : "OFF") + ".");
+                break;
+            }
+            case "/help":
+            {
+                Info("/w Name message - private message");
+                Info("/r message - reply to the last whisper");
+                Info("/mute Name, /unmute Name, /mutelist");
+                Info("/filter on|off - hide bad words");
+                break;
+            }
+            default:
+                Info("Unknown command. Type /help.");
+                break;
+        }
+    }
+
+    private void SendWhisper(Player me, Player target, string message)
+    {
+        if (me == null) return;
+        if (target == me) { Info("You cannot whisper yourself."); return; }
+        if (message.Length == 0) { Info("Use: /w Name message"); return; }
+        if (!RateOk()) return;
+
+        string targetName = Clean(target.ChatName());
+        AddLine("<color=#E1A6FF>To <b>" + targetName + "</b>:</color> " + message);
+
+        if (me.Object != null && me.Object.Id.IsValid && me.HasStateAuthority) me.RpcChatWhisper(targetName, message);
     }
 
     // ------------------------------------------------------------------
