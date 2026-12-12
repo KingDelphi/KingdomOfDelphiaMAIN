@@ -149,9 +149,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
         quest1.objectives.Add(new QuestObjective("Give 'NPC Tio Juancho' 2 Honey-Infused Bacon", 2));
 
         // Agregar las recompensas individuales
-        quest1.rewards.Add(new QuestReward { rewardType = QuestReward.RewardType.Experience, amount = 500, rewardDescription = "You have gained 500 experience points." });
-        quest1.rewards.Add(new QuestReward { rewardType = QuestReward.RewardType.Money, amount = 2000, rewardDescription = "You have received 2000 gold." });
-        quest1.rewards.Add(new QuestReward { rewardType = QuestReward.RewardType.Access, rewardDescription = "Access to 'Casa del Tio Juanete' has been granted." });
+        quest1.rewards.AddRange(DefaultRewards(1));
 
         quests.Add(quest1); // Agregar la primera quest a la lista de quests
         firstQuestActive = true;
@@ -270,9 +268,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
         quest2.objectives.Add(new QuestObjective("Defeat 1 Tio Juanete", 1));
 
         // Agregar las recompensas individuales
-        quest2.rewards.Add(new QuestReward { rewardType = QuestReward.RewardType.Experience, amount = 750, rewardDescription = "You have gained 750 experience points." });
-        quest2.rewards.Add(new QuestReward { rewardType = QuestReward.RewardType.Money, amount = 3000, rewardDescription = "You have received 3000 gold." });
-        quest2.rewards.Add(new QuestReward { rewardType = QuestReward.RewardType.Item, rewardDescription = "You have received an Old Pendant.", itemName = "Old Pendant" });
+        quest2.rewards.AddRange(DefaultRewards(2));
 
         quests.Add(quest2); // Agregar la segunda quest a la lista de quests
         secondQuestActive = true;
@@ -371,24 +367,86 @@ public class QuestSystem : MonoBehaviour, ISaveable
         }
     }
 
+    // Recompensas actuales de cada misión. Las que traiga un guardado viejo se ignoran.
+    private static List<QuestReward> DefaultRewards(int questID)
+    {
+        List<QuestReward> list = new List<QuestReward>();
+
+        if (questID == 1)
+        {
+            list.Add(new QuestReward(QuestReward.RewardType.Experience, 300, "You have gained 300 experience points."));
+            list.Add(new QuestReward(QuestReward.RewardType.Money, 500, "You have received 500 gold."));
+        }
+        else if (questID == 2)
+        {
+            list.Add(new QuestReward(QuestReward.RewardType.Experience, 750, "You have gained 750 experience points."));
+            list.Add(new QuestReward(QuestReward.RewardType.Money, 1000, "You have received 1000 gold."));
+            list.Add(new QuestReward(QuestReward.RewardType.Item, "You have received an Old Pendant.", "Old Pendant"));
+        }
+
+        return list;
+    }
+
+    /// <summary>Entrega al héroe todas las recompensas de la misión.</summary>
+    public void GiveRewards(int questID)
+    {
+        List<QuestReward> rewards = DefaultRewards(questID);
+        if (rewards.Count == 0)
+        {
+            Quest quest = GetQuestByID(questID);
+            if (quest != null) rewards = quest.rewards;
+        }
+
+        foreach (QuestReward reward in rewards)
+        {
+            GiveQuestReward(reward);
+        }
+    }
+
+    /// <summary>Guarda la partida ahora (para que una recompensa no se repita si se cierra el juego).</summary>
+    public void SaveProgress()
+    {
+        Player player = GetComponentInParent<Player>();
+        if (player != null && player.Object != null && player.Object.Id.IsValid && player.HasStateAuthority)
+        {
+            player.SaveNow();
+        }
+    }
+
     // Otorgar recompensas
     private void GiveQuestReward(QuestReward reward)
     {
+        Player player = GetComponentInParent<Player>();
+        PlayerInventory inventory = GetComponentInParent<PlayerInventory>();
+
         switch (reward.rewardType)
         {
             case QuestReward.RewardType.Experience:
-                // Otorgar experiencia al jugador
+                if (player != null && reward.amount > 0) player.ReceiveExp(reward.amount);
                 break;
+
             case QuestReward.RewardType.Money:
-                // Otorgar dinero al jugador
+                if (inventory != null && reward.amount > 0) inventory.AddGold(reward.amount);
                 break;
+
             case QuestReward.RewardType.Item:
-                // Otorgar objeto al jugador
+            {
+                GearItem item = GearItemManager.Instance != null ? GearItemManager.Instance.GetGearItemByName(reward.itemName) : null;
+                if (item == null || inventory == null)
+                {
+                    Debug.LogError("Recompensa: el objeto '" + reward.itemName + "' no se encontró en el GearItemManager.");
+                    ChatSystem.Info("(The reward item " + reward.itemName + " is not available yet.)");
+                    return;
+                }
+                inventory.AddItemToInventory(item);
                 break;
+            }
+
             case QuestReward.RewardType.Access:
-                // Otorgar acceso al jugador
                 break;
         }
+
+        if (!string.IsNullOrEmpty(reward.rewardDescription)) ChatSystem.Info(reward.rewardDescription);
     }
 
     // Recoger recompensa

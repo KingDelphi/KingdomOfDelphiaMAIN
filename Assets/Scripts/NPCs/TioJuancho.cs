@@ -96,7 +96,9 @@ public class TioJuancho : MonoBehaviour
         QuestSystem questSystem = LocalQuests();
         if (questSystem != null)
         {
+            questSystem.GiveRewards(1);   // entrega de la primera misión
             questSystem.AddSecondQuest();
+            questSystem.SaveProgress();
         }
         else
         {
@@ -112,7 +114,8 @@ public class TioJuancho : MonoBehaviour
         {
             secondTaskCompleted = true;
             questSystem.secondQuestTurnedIn = true; // se guarda: la recompensa no se repite al volver a entrar
-            GiveOldPendant();
+            questSystem.GiveRewards(2);   // 750 XP + 1000 gold + Old Pendant
+            questSystem.SaveProgress();
             ChatSystem.Info("Congratulations! You have completed all tasks.");
         }
     }
