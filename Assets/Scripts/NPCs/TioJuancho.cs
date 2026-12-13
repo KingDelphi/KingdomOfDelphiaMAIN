@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using System.Collections.Generic;
 
@@ -91,29 +92,44 @@ public class TioJuancho : MonoBehaviour
     private static readonly string[] FoodNames = { "Chicken Leg", "Pork Ham", "Bacon", "Honey-Infused Bacon" };
     private static readonly int[] FoodAmounts = { 20, 12, 6, 2 };
 
+    private bool claiming;
+
+    // Pide el cobro al servidor; solo si responde bien se aplica el resultado
+    private IEnumerator ClaimThen(string questId, System.Action<QuestClaimApi.Result> onOk)
+    {
+        if (claiming) yield break;
+        claiming = true;
+        QuestClaimApi.Result res = null; string code = "error";
+        yield return QuestClaimApi.Claim(questId, (ok, c, r) => { code = c; if (ok) res = r; });
+        claiming = false;
+
+        if (res == null) { ChatSystem.Npc("Tio Juancho", QuestClaimApi.Message(code)); yield break; }
+        onOk(res);
+    }
+
     private void StartSecondTask()
     {
-        if (!QuestItems.Take(FoodNames, FoodAmounts))
+        QuestSystem questSystem = LocalQuests();
+        if (questSystem == null) { Debug.LogError("QuestSystem component not found."); return; }
+
+        if (!QuestItems.HasAll(FoodNames, FoodAmounts))
         {
             ChatSystem.Npc("Tio Juancho", "My pantry is still not full! I still need: " + QuestItems.Missing(FoodNames, FoodAmounts) + ".");
             return;
         }
-        ChatSystem.Info("You gave Tio Juancho: 20 Chicken Leg, 12 Pork Ham, 6 Bacon, 2 Honey-Infused Bacon.");
-        // Encargar la segunda tarea (matar al jefe)
-        ChatSystem.Npc("Tio Juancho", "Well done! Now you have a new task. Defeat my brother 'Tio Juanete' to earn a reward.");
-        
-        // Obtener el componente "QuestSystem" del GameObject del jugador
-        QuestSystem questSystem = LocalQuests();
-        if (questSystem != null)
+
+        StartCoroutine(ClaimThen("tio1", res =>
         {
-            questSystem.GiveRewards(1);   // entrega de la primera misión
+            if (!res.already)
+            {
+                QuestItems.Take(FoodNames, FoodAmounts);
+                ChatSystem.Info("You gave Tio Juancho: 20 Chicken Leg, 12 Pork Ham, 6 Bacon, 2 Honey-Infused Bacon.");
+            }
+            ChatSystem.Npc("Tio Juancho", "Well done! Now you have a new task. Defeat my brother 'Tio Juanete' to earn a reward.");
+            QuestClaimApi.Apply(res);
             questSystem.AddSecondQuest();
             questSystem.SaveProgress();
-        }
-        else
-        {
-            Debug.LogError("QuestSystem component not found.");
-        }
+        }));
     }
 
     public void BossDefeated()
@@ -122,14 +138,17 @@ public class TioJuancho : MonoBehaviour
         // Verificar si se ha completado la segunda tarea
         if (!secondTaskCompleted && questSystem.secondQuestKillFinished && !questSystem.secondQuestTurnedIn)
         {
-            secondTaskCompleted = true;
-            questSystem.secondQuestTurnedIn = true; // se guarda: la recompensa no se repite al volver a entrar
-            questSystem.GiveRewards(2);   // 750 XP + 1000 gold + Old Pendant
-            questSystem.SaveProgress();
-            ChatSystem.Info("Congratulations! You have completed all tasks.");
+            StartCoroutine(ClaimThen("tio2", res =>
+            {
+                secondTaskCompleted = true;
+                questSystem.secondQuestTurnedIn = true; // se guarda: la recompensa no se repite
+                QuestClaimApi.Apply(res);               // la decide el servidor (750 XP + 1000 gold + Old Pendant)
+                questSystem.SaveProgress();
+                ChatSystem.Info("Congratulations! You have completed all tasks.");
+            }));
         }
     }
-    
+
     public void Update() {
         if(TypingGate.KeyDown(KeyCode.R)) {
          OpenShop();

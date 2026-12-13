@@ -13,6 +13,6 @@ public class QuestNpc : MonoBehaviour
     private void OnMouseDown()
     {
         if (string.IsNullOrEmpty(npcName)) { Debug.LogWarning("QuestNpc sin npcName en " + name); return; }
-        NpcQuests.Interact(npcName, talkId);
+        NpcQuests.Interact(this, npcName, talkId);
     }
 }

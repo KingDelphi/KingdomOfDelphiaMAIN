@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -225,7 +226,9 @@ public static class NpcQuests
     public static void OnEnter(string key) { Bump(Kind.Enter, key, false); }
 
     // ================== DIALOGO ==================
-    public static void Interact(string npc, string talkId)
+    static bool busy;
+
+    public static void Interact(MonoBehaviour host, string npc, string talkId)
     {
         if (Data() == null) { ChatSystem.Npc(npc, "..."); return; }
         OnTalk(string.IsNullOrEmpty(talkId) ? npc : talkId);
@@ -247,11 +250,8 @@ public static class NpcQuests
         }
         if (Complete(q, e))
         {
-            if (!TakeOwned(q)) { ChatSystem.Npc(npc, q.progress); return; }
-            e.status = 2;
-            ChatSystem.Npc(npc, q.done);
-            GiveRewards(q);
-            Persist();
+            if (busy) return;
+            host.StartCoroutine(TurnIn(npc, q, e));
             return;
         }
         ChatSystem.Npc(npc, q.progress);
@@ -270,14 +270,23 @@ public static class NpcQuests
         return true;
     }
 
-    static void GiveRewards(Quest q)
+    // La recompensa la decide y la recuerda el servidor (claim_quest). Las cifras de xp/gold de arriba
+    // son solo informativas: mantenerlas iguales a Supabase/supabase_quest_claims.sql.
+    static IEnumerator TurnIn(string npc, Quest q, Entry e)
     {
-        Player p = GameManager.Instance != null ? GameManager.Instance.player : null;
-        PlayerInventory inv = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
-        if (p != null && q.xp > 0) { p.ReceiveExp(q.xp); ChatSystem.Info("You received " + q.xp + " XP."); }
-        if (inv != null && q.gold > 0) { inv.AddGold(q.gold); ChatSystem.Info("You received " + q.gold + " gold."); }
+        busy = true;
+        QuestClaimApi.Result res = null; string code = "error";
+        yield return QuestClaimApi.Claim(q.id, (ok, c, r) => { code = c; if (ok) res = r; });
+        busy = false;
+
+        if (res == null) { ChatSystem.Npc(npc, QuestClaimApi.Message(code)); yield break; }
+
+        if (!res.already && !TakeOwned(q)) Debug.LogWarning("NpcQuests: no se pudieron quitar los items de " + q.id);
+        e.status = 2;
+        ChatSystem.Npc(npc, q.done);
+        QuestClaimApi.Apply(res);
         ChatSystem.Info("Quest completed: " + q.title);
-        if (p != null && p.Object != null && p.Object.Id.IsValid && p.HasStateAuthority) p.SaveNow();
+        Persist();
     }
 
     public static void FillCompleted(List<string> titles)
