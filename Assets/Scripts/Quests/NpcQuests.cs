@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Misiones por datos para los NPCs nuevos (Alianza Delphi, Coleccionista, Rey, Delphium, Jurgentzu).
 /// Para agregar una mision: añade un Quest(...) en BuildQuests(). Sin mas codigo.
-/// Progreso guardado por servidor + cuenta + heroe en PlayerPrefs (local, igual que HeroProgress).
+/// Progreso guardado por servidor + cuenta + heroe con CloudPrefs (local + Supabase, igual que QuestSystem).
 /// </summary>
 public static class NpcQuests
 {
@@ -146,7 +146,7 @@ public static class NpcQuests
     static void Persist()
     {
         if (loadedKey == null || save == null) return;
-        PlayerPrefs.SetString(loadedKey, JsonUtility.ToJson(save));
+        CloudPrefs.SetString(loadedKey, JsonUtility.ToJson(save)); // local + Supabase
         PlayerPrefs.Save();
     }
 
