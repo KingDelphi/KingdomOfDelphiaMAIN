@@ -57,8 +57,8 @@ public static class NpcQuests
             "Twenty down! The Alliance salutes you. Here, your pay. Spend it before the quartermaster finds out we have it.",
             new Obj(Kind.Kill, "weakened destroyer", 20, "Weakened Destroyer")));
         l.Add(Q("alianza2", "Alianza Delphi", "Brass Armory", 900, 1500,
-            "A soldier in rags is just a target with opinions. Gather the full Brass set: helmet, armor, legs, shield, ring and amulet. Bring it on you or in your pack.",
-            "Not fully dressed yet! Helmet, armor, legs, shield, ring, amulet. All six. Even the ring, yes.",
+            "A soldier in rags is just a target with opinions. Gather the full Brass set: helmet, armor, legs, shield, ring and amulet, all in your pack. I keep them for the Alliance, and I will not take what you are wearing.",
+            "Not all six yet! Helmet, armor, legs, shield, ring, amulet, in your pack and not on your body. Even the ring, yes.",
             "Now THAT looks like the Alliance! Shiny, sturdy and slightly ridiculous. Take your reward.",
             brassObjs.ToArray()));
         l.Add(Q("alianza3", "Alianza Delphi", "Down with the Quill", 1500, 2500,
@@ -170,20 +170,8 @@ public static class NpcQuests
         return Mathf.Min(o.amount, e.counts[i]);
     }
 
-    static bool Owns(string itemName)
-    {
-        try
-        {
-            PlayerInventory inv = GameManager.Instance != null ? GameManager.Instance.GetPlayerInventory() : null;
-            if (inv == null) return false;
-            if (inv.inventory != null)
-                foreach (GearItem g in inv.inventory) if (g != null && g.itemName == itemName) return true;
-            GearItem def = GearItemManager.Instance != null ? GearItemManager.Instance.GetGearItemByName(itemName) : null;
-            if (def != null && inv.IsEquipped(def)) return true;
-        }
-        catch (Exception ex) { Debug.LogWarning("NpcQuests.Owns: " + ex.Message); }
-        return false;
-    }
+    // Cuenta items en la mochila, SIN contar los equipados
+    static bool Owns(string itemName) { return QuestItems.Count(itemName) >= 1; }
 
     static bool Complete(Quest q, Entry e)
     {
@@ -259,6 +247,7 @@ public static class NpcQuests
         }
         if (Complete(q, e))
         {
+            if (!TakeOwned(q)) { ChatSystem.Npc(npc, q.progress); return; }
             e.status = 2;
             ChatSystem.Npc(npc, q.done);
             GiveRewards(q);
@@ -266,6 +255,19 @@ public static class NpcQuests
             return;
         }
         ChatSystem.Npc(npc, q.progress);
+    }
+
+    // Quita los items que la mision pide (Kind.Own). Nunca quita los equipados.
+    static bool TakeOwned(Quest q)
+    {
+        var names = new List<string>();
+        foreach (Obj o in q.objs) if (o.kind == Kind.Own) names.Add(o.key);
+        if (names.Count == 0) return true;
+        int[] amounts = new int[names.Count];
+        for (int i = 0; i < amounts.Length; i++) amounts[i] = 1;
+        if (!QuestItems.Take(names.ToArray(), amounts)) return false;
+        ChatSystem.Info("You handed over: " + string.Join(", ", names.ToArray()));
+        return true;
     }
 
     static void GiveRewards(Quest q)

@@ -293,7 +293,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
         if (firstQuestActive && !secondQuestActive)
         {
             lines.Add("<b><color=#FFD54F>" + quest1.questTitle + "</color></b>");
-            if (firstQuestKillFinished && firstQuestItemFinished)
+            if (firstQuestKillFinished && QuestItems.HasAll(new[] { "Chicken Leg", "Pork Ham", "Bacon", "Honey-Infused Bacon" }, new[] { 20, 12, 6, 2 }))
             {
                 lines.Add("<color=#8BE28B>- Return to Tio Juancho</color>");
             }
@@ -303,10 +303,10 @@ public class QuestSystem : MonoBehaviour, ISaveable
                 lines.Add(Row("Yotepo", yotepoCount, 8));
                 lines.Add(Row("Ranitoma", ranitomaCount, 10));
                 lines.Add(Row("Ranotema", ranotemaCount, 6));
-                lines.Add(Row("Chicken Leg", chickenLegCount, 20));
-                lines.Add(Row("Pork Ham", porkHamCount, 12));
-                lines.Add(Row("Bacon", baconCount, 6));
-                lines.Add(Row("Honey-Infused Bacon", honeyInfusedBaconCount, 2));
+                lines.Add(Row("Chicken Leg", Mathf.Min(20, QuestItems.Count("Chicken Leg")), 20));
+                lines.Add(Row("Pork Ham", Mathf.Min(12, QuestItems.Count("Pork Ham")), 12));
+                lines.Add(Row("Bacon", Mathf.Min(6, QuestItems.Count("Bacon")), 6));
+                lines.Add(Row("Honey-Infused Bacon", Mathf.Min(2, QuestItems.Count("Honey-Infused Bacon")), 2));
             }
         }
 

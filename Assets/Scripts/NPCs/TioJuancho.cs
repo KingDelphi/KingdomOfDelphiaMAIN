@@ -87,8 +87,18 @@ public class TioJuancho : MonoBehaviour
     }
 }
 
+    // Comida que Tio Juancho pide en la primera mision (se la queda)
+    private static readonly string[] FoodNames = { "Chicken Leg", "Pork Ham", "Bacon", "Honey-Infused Bacon" };
+    private static readonly int[] FoodAmounts = { 20, 12, 6, 2 };
+
     private void StartSecondTask()
     {
+        if (!QuestItems.Take(FoodNames, FoodAmounts))
+        {
+            ChatSystem.Npc("Tio Juancho", "My pantry is still not full! I still need: " + QuestItems.Missing(FoodNames, FoodAmounts) + ".");
+            return;
+        }
+        ChatSystem.Info("You gave Tio Juancho: 20 Chicken Leg, 12 Pork Ham, 6 Bacon, 2 Honey-Infused Bacon.");
         // Encargar la segunda tarea (matar al jefe)
         ChatSystem.Npc("Tio Juancho", "Well done! Now you have a new task. Defeat my brother 'Tio Juanete' to earn a reward.");
         
@@ -268,7 +278,7 @@ public class TioJuancho : MonoBehaviour
                 AssignFirstTask();
                 taskAssigned = true;
             }
-            else if (!secondTaskCompleted && !questSystem.secondQuestActive && questSystem.firstQuestKillFinished && questSystem.firstQuestItemFinished)
+            else if (!secondTaskCompleted && !questSystem.secondQuestActive && questSystem.firstQuestKillFinished && QuestItems.HasAll(FoodNames, FoodAmounts))
             {
                 StartSecondTask();
             }
