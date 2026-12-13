@@ -98,6 +98,7 @@ public class ChatSystem : MonoBehaviour
 
         string name = Clean(sender.ChatName());
         if (IsMuted(name)) return;
+        Remember(name, message, true);
         if (filterOn) message = ChatFilter.Mask(message);
 
         lastWhisperFrom = name;
@@ -117,6 +118,7 @@ public class ChatSystem : MonoBehaviour
 
         string name = Clean(sender.ChatName());
         if (!mine && IsMuted(name)) return;
+        if (!mine) Remember(name, message, false);
         if (!mine && filterOn) message = ChatFilter.Mask(message);
         string color = mine ? "#A5D6A7" : "#FFFFFF";
         AddLine("<color=" + color + "><b>" + name + ":</b></color> " + message);
@@ -304,7 +306,14 @@ public class ChatSystem : MonoBehaviour
             return;
         }
 
+        if (message == lastMessage && Time.unscaledTime - lastMessageTime < 10f)
+        {
+            Info("Please do not repeat the same message.");
+            return;
+        }
+
         if (!RateOk()) return;
+        lastMessage = message; lastMessageTime = Time.unscaledTime;
 
         Player p = GameManager.Instance != null ? GameManager.Instance.player : null;
         if (p == null) return;
@@ -321,13 +330,31 @@ public class ChatSystem : MonoBehaviour
     private static bool filterOn = true;
     private static string lastWhisperFrom = "";
 
+    private static string settingsAccount = null;
+
+    private static string AccountSuffix()
+    {
+        string acc = GameManager.Instance != null ? GameManager.Instance.GetPlayerName() : "";
+        return string.IsNullOrEmpty(acc) ? "" : "_" + acc;
+    }
+
+    // Recarga mute y filtro cuando cambia la cuenta (se guardan por cuenta y viajan a la nube)
+    private static void RefreshSettings()
+    {
+        string suffix = AccountSuffix();
+        if (settingsAccount == suffix) return;
+        LoadSettings();
+    }
+
     private static void LoadSettings()
     {
         try
         {
-            filterOn = PlayerPrefs.GetInt("ChatFilter", 1) == 1;
+            string suffix = AccountSuffix();
+            settingsAccount = suffix;
+            filterOn = PlayerPrefs.GetInt("ChatFilter" + suffix, PlayerPrefs.GetInt("ChatFilter", 1)) == 1;
             muted.Clear();
-            foreach (string n in PlayerPrefs.GetString("ChatMuted", "").Split('|'))
+            foreach (string n in PlayerPrefs.GetString("ChatMuted" + suffix, PlayerPrefs.GetString("ChatMuted", "")).Split('|'))
                 if (n.Length > 0) muted.Add(n);
         }
         catch (System.Exception) { }
@@ -337,15 +364,72 @@ public class ChatSystem : MonoBehaviour
     {
         try
         {
-            PlayerPrefs.SetInt("ChatFilter", filterOn ? 1 : 0);
-            PlayerPrefs.SetString("ChatMuted", string.Join("|", new List<string>(muted).ToArray()));
+            string suffix = AccountSuffix();
+            CloudPrefs.SetInt("ChatFilter" + suffix, filterOn ? 1 : 0);
+            CloudPrefs.SetString("ChatMuted" + suffix, string.Join("|", new List<string>(muted).ToArray()));
             PlayerPrefs.Save();
         }
         catch (System.Exception) { }
     }
 
+    // ---------------- Reportes ----------------
+    private struct Said { public string who, text; public bool whisper; public float time; }
+    private static readonly List<Said> recent = new List<Said>();
+    private float lastReport = -100f;
+    private string lastMessage = ""; private float lastMessageTime = -100f;
+
+    private static void Remember(string who, string text, bool whisper)
+    {
+        recent.Add(new Said { who = who, text = text, whisper = whisper, time = Time.unscaledTime });
+        if (recent.Count > 60) recent.RemoveAt(0);
+    }
+
+    private List<ChatReportApi.Ev> EvidenceFor(string name)
+    {
+        var list = new List<ChatReportApi.Ev>();
+        for (int i = recent.Count - 1; i >= 0 && list.Count < 8; i--)
+        {
+            if (!SameName(recent[i].who, name)) continue;
+            list.Insert(0, new ChatReportApi.Ev { who = recent[i].who, text = recent[i].text,
+                whisper = recent[i].whisper, ago = Mathf.RoundToInt(Time.unscaledTime - recent[i].time) });
+        }
+        return list;
+    }
+
+    private void DoReport(Player me, string args)
+    {
+        if (Time.unscaledTime - lastReport < 30f) { Info("Please wait a little before sending another report."); return; }
+        string rest;
+        Player target = FindPlayerInArgs(args, me, out rest);
+        string who; string reason;
+        if (target != null) { who = Clean(target.ChatName()); reason = rest; }
+        else
+        {
+            int sp = args.IndexOf(' ');
+            who = sp < 0 ? args : args.Substring(0, sp);
+            reason = sp < 0 ? "" : args.Substring(sp + 1).Trim();
+        }
+        if (who.Length == 0 || reason.Length < 3) { Info("Use: /report Name reason"); return; }
+        if (me != null && SameName(who, Clean(me.ChatName()))) { Info("You cannot report yourself."); return; }
+
+        var evidence = EvidenceFor(who);
+        string server = GameManager.Instance != null ? SaveLoadSystem.CleanServerName(GameManager.Instance.serverName) : "";
+        string mine = me != null ? Clean(me.ChatName()) : "";
+        lastReport = Time.unscaledTime;
+        Info("Sending report...");
+        StartCoroutine(ChatReportApi.Send(server, mine, who, reason.Length > 200 ? reason.Substring(0, 200) : reason, evidence, (ok, code) =>
+        {
+            if (ok) Info("Report sent. Thank you. Use /mute " + who + " to stop seeing their messages.");
+            else if (code == "too_many") Info("Too many reports. Try again later.");
+            else if (code == "login") Info("Log in again to send reports.");
+            else if (code == "invalid") Info("The report could not be sent. Check the name and reason.");
+            else Info("The report could not be sent. Try again later.");
+        }));
+    }
+
     private static bool IsMuted(string name)
     {
+        RefreshSettings();
         return muted.Contains(name.ToLowerInvariant());
     }
 
@@ -407,6 +491,7 @@ public class ChatSystem : MonoBehaviour
         string cmd = (space < 0 ? message : message.Substring(0, space)).ToLowerInvariant();
         string args = space < 0 ? "" : message.Substring(space + 1).Trim();
         Player me = GameManager.Instance != null ? GameManager.Instance.player : null;
+        RefreshSettings();
 
         switch (cmd)
         {
@@ -451,6 +536,9 @@ public class ChatSystem : MonoBehaviour
                 Info(muted.Count == 0 ? "You have not muted anyone." : "Muted: " + string.Join(", ", new List<string>(muted).ToArray()));
                 break;
             }
+            case "/report":
+                DoReport(me, args);
+                break;
             case "/filter":
             {
                 string a = args.ToLowerInvariant();
@@ -466,6 +554,7 @@ public class ChatSystem : MonoBehaviour
                 Info("/w Name message - private message");
                 Info("/r message - reply to the last whisper");
                 Info("/mute Name, /unmute Name, /mutelist");
+                Info("/report Name reason - report a player");
                 Info("/filter on|off - hide bad words");
                 break;
             }
