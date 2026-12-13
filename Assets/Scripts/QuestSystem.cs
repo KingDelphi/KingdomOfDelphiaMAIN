@@ -158,6 +158,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
     public void EnemyDefeated(string monsterName)
     {
         Debug.Log("EnemyDefeated succesfully called.");
+        NpcQuests.OnKill(monsterName);
         // Verificar si la misión está activa y qué monstruo se ha derrotado
         if (firstQuestActive)
         {
@@ -288,6 +289,7 @@ public class QuestSystem : MonoBehaviour, ISaveable
     /// <summary>Agrega al panel las líneas de las misiones activas (con formato de color).</summary>
     public void FillTracker(List<string> lines)
     {
+        NpcQuests.FillTracker(lines);
         if (firstQuestActive && !secondQuestActive)
         {
             lines.Add("<b><color=#FFD54F>" + quest1.questTitle + "</color></b>");

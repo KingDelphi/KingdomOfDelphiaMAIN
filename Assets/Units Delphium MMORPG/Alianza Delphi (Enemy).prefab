@@ -8557,6 +8557,7 @@ MonoBehaviour:
   disappearanceEffect: {fileID: 0}
   stoppingDistance: 1.5
   monsterName: Alianza Delphi
+  attackStateName: SlashMelee1H
 --- !u!114 &-1167331460566087634
 MonoBehaviour:
   m_ObjectHideFlags: 0
