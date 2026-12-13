@@ -1,27 +1,10 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class QuestLogButton : MonoBehaviour
 {
-    //public Canvas characterSelectionCanvas; // Referencia al canvas que se activará
-
-    // Método que se llama cuando se hace clic en el objeto
+    // Abre o cierra el diario de misiones
     public void OnClick()
     {
-        // Activa el canvas de selección de personaje
-        //characterSelectionCanvas.gameObject.SetActive(true);
-    }
-
-    // Start is called before the first frame update
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
+        QuestLogPanel.Toggle();
     }
 }

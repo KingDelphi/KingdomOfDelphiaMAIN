@@ -278,6 +278,16 @@ public static class NpcQuests
         if (p != null && p.Object != null && p.Object.Id.IsValid && p.HasStateAuthority) p.SaveNow();
     }
 
+    public static void FillCompleted(List<string> titles)
+    {
+        if (Data() == null) return;
+        foreach (Quest q in All)
+        {
+            Entry e = GetEntry(q, false);
+            if (e != null && e.status == 2) titles.Add(q.title);
+        }
+    }
+
     // ================== TRACKER (tecla J) ==================
     public static void FillTracker(List<string> lines)
     {

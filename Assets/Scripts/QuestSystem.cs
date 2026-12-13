@@ -318,6 +318,13 @@ public class QuestSystem : MonoBehaviour, ISaveable
         }
     }
 
+    /// <summary>Titulos de las misiones de Tio Juancho ya entregadas (para el diario).</summary>
+    public void FillCompleted(List<string> titles)
+    {
+        if (secondQuestActive || secondQuestTurnedIn) titles.Add(quest1.questTitle);
+        if (secondQuestTurnedIn) titles.Add(quest2.questTitle);
+    }
+
     // Obtener una misión por ID
     public Quest GetQuestByID(int questID)
     {
