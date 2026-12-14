@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// </summary>
 public class VersionGate : MonoBehaviour
 {
-    [Serializable] class Dto { public string min_version; public string download_url; public string message; }
+    [Serializable] class Dto { public string min_version; public string latest_version; public string download_url; public string message; }
 
     static bool checking;
 
@@ -55,6 +55,8 @@ public class VersionGate : MonoBehaviour
             Dto d = null;
             try { d = JsonUtility.FromJson<Dto>(text); } catch (Exception) { }
             if (d != null && IsOlder(Application.version, d.min_version)) { Show(d); yield break; }
+            // Version permitida pero hay una mas nueva: solo un aviso pequeno, sin bloquear
+            if (d != null && !string.IsNullOrEmpty(d.latest_version) && IsOlder(Application.version, d.latest_version)) { ShowBanner(d); yield break; }
         }
         Destroy(gameObject);
     }
@@ -110,6 +112,43 @@ public class VersionGate : MonoBehaviour
             b.GetComponent<Button>().onClick.AddListener(() => Application.OpenURL(url));
             Txt(b.transform, "Download update", 32, Color.white, Vector2.zero, new Vector2(420, 80));
         }
+    }
+
+    void ShowBanner(Dto d)
+    {
+        var root = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        root.transform.SetParent(transform, false);
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 800;
+        var sc = root.GetComponent<CanvasScaler>();
+        sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
+
+        var bar = new GameObject("Banner", typeof(RectTransform), typeof(Image));
+        bar.transform.SetParent(root.transform, false);
+        var brt = (RectTransform)bar.transform;
+        brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 1f);   // arriba al centro
+        brt.anchoredPosition = new Vector2(0, -20); brt.sizeDelta = new Vector2(1100, 80);
+        bar.GetComponent<Image>().color = new Color(0.1f, 0.14f, 0.25f, 0.95f);
+
+        Txt(bar.transform, "New version " + d.latest_version + " available (you have " + Application.version + ").", 26, Color.white, new Vector2(-190, 0), new Vector2(640, 70));
+
+        if (!string.IsNullOrEmpty(d.download_url))
+        {
+            var b = new GameObject("Download", typeof(RectTransform), typeof(Image), typeof(Button));
+            b.transform.SetParent(bar.transform, false);
+            var rt = (RectTransform)b.transform; rt.anchoredPosition = new Vector2(330, 0); rt.sizeDelta = new Vector2(260, 56);
+            b.GetComponent<Image>().color = new Color(0.25f, 0.45f, 0.85f);
+            string url = d.download_url;
+            b.GetComponent<Button>().onClick.AddListener(() => Application.OpenURL(url));
+            Txt(b.transform, "Download", 26, Color.white, Vector2.zero, new Vector2(260, 56));
+        }
+
+        var x = new GameObject("Close", typeof(RectTransform), typeof(Image), typeof(Button));
+        x.transform.SetParent(bar.transform, false);
+        var xr = (RectTransform)x.transform; xr.anchoredPosition = new Vector2(490, 0); xr.sizeDelta = new Vector2(48, 48);
+        x.GetComponent<Image>().color = new Color(0.55f, 0.15f, 0.15f);
+        x.GetComponent<Button>().onClick.AddListener(() => Destroy(gameObject));
+        Txt(x.transform, "X", 26, Color.white, Vector2.zero, new Vector2(48, 48));
     }
 
     static void Txt(Transform parent, string text, float size, Color color, Vector2 pos, Vector2 sd)
