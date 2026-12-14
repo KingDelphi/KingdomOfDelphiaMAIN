@@ -14,5 +14,6 @@ public class QuestNpc : MonoBehaviour
     {
         if (string.IsNullOrEmpty(npcName)) { Debug.LogWarning("QuestNpc sin npcName en " + name); return; }
         NpcQuests.Interact(this, npcName, talkId);
+        NpcTalk.Begin(npcName, transform); // abre la conversacion privada con la IA
     }
 }

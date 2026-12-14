@@ -84,6 +84,23 @@ public class ChatSystem : MonoBehaviour
         AddLine("<color=#9FC5E8>" + text + "</color>");
     }
 
+    /// <summary>Respuesta privada de un NPC (solo la ve este jugador).</summary>
+    public static void NpcWhisper(string npcName, string text)
+    {
+        AddLine("<color=#E1A6FF>From <b>" + npcName + "</b>:</color> " + text);
+    }
+
+    /// <summary>Lo que el jugador le dice a un NPC (solo lo ve este jugador).</summary>
+    public static void ToNpc(string npcName, string text)
+    {
+        AddLine("<color=#B39DDB>To <b>" + npcName + "</b>:</color> " + text);
+    }
+
+    public static void NpcThinking(string npcName)
+    {
+        AddLine("<color=#9E9E9E><i>" + npcName + " is thinking...</i></color>");
+    }
+
     /// <summary>La llama Player.RpcChatWhisper en TODOS los clientes; solo la ve el destinatario.</summary>
     public static void WhisperReceived(Player sender, string targetName, string raw)
     {
@@ -316,6 +333,8 @@ public class ChatSystem : MonoBehaviour
             HandleCommand(message);
             return;
         }
+
+        if (NpcTalk.Active) { NpcTalk.Send(message); return; } // conversacion privada con un NPC: nadie mas la ve
 
         if (ChatBlocked()) return;
 
@@ -565,6 +584,10 @@ public class ChatSystem : MonoBehaviour
             case "/report":
                 DoReport(me, args);
                 break;
+            case "/bye":
+            case "/leave":
+                NpcTalk.End(true);
+                break;
             case "/filter":
             {
                 string a = args.ToLowerInvariant();
@@ -581,6 +604,7 @@ public class ChatSystem : MonoBehaviour
                 Info("/r message - reply to the last whisper");
                 Info("/mute Name, /unmute Name, /mutelist");
                 Info("/report Name reason - report a player");
+                Info("/bye - stop talking to an NPC");
                 Info("/filter on|off - hide bad words");
                 break;
             }

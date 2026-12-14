@@ -11956,15 +11956,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3776836514075920530, guid: b9f7f7a1b851045bf83ce61f28023cb9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5584145263044413185}
-    - targetCorrespondingSourceObject: {fileID: 3776836514075920530, guid: b9f7f7a1b851045bf83ce61f28023cb9, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5584145263044413186}
-    - targetCorrespondingSourceObject: {fileID: 3776836514075920530, guid: b9f7f7a1b851045bf83ce61f28023cb9, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5584145263044413187}
-    - targetCorrespondingSourceObject: {fileID: 3776836514075920530, guid: b9f7f7a1b851045bf83ce61f28023cb9, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5584145263044413188}
     - targetCorrespondingSourceObject: {fileID: 6798481551217228196, guid: b9f7f7a1b851045bf83ce61f28023cb9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
@@ -12196,48 +12187,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 5584145263044413182}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8f61e84780ca48b5bd3da9cf097b196, type: 3}
+  m_Script: {fileID: 11500000, guid: b651e96c41255463a94247e6b3e96565, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  npcEnvironmentInfo: {fileID: 5584145263044413187}
---- !u!114 &5584145263044413186
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5584145263044413182}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ebf8de57214d84ec187845e671bdd6b2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &5584145263044413187
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5584145263044413182}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5d43a331afbff41059a4f0760ae5908e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &5584145263044413188
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5584145263044413182}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dfecf7e7c76114fb39acd9401836743b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  openAIChat: {fileID: 5584145263044413186}
-  npcEnvironmentInfo: {fileID: 5584145263044413187}
+  m_EditorClassIdentifier: Assembly-CSharp::NpcTalkTrigger
+  npcName: Tio Juancho
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
