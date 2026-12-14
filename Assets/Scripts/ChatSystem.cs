@@ -214,10 +214,21 @@ public class ChatSystem : MonoBehaviour
                 Debug.Log("[Chat] inGame = " + inGame + " | ventana creada: " + (field != null));
                 if (!inGame) Close();
                 SetVisible(inGame);
+                nextStatusCheck = 0f; // revisar al instante si estoy silenciado
             }
         }
 
         if (!inGame) return;
+
+        if (Time.unscaledTime >= nextStatusCheck)
+        {
+            nextStatusCheck = Time.unscaledTime + 300f;
+            StartCoroutine(ChatStatusApi.Check((ok, isMuted, until, reason) =>
+            {
+                if (!ok) return; // sin red: no cambiamos nada
+                serverMuted = isMuted; serverMutedUntil = until; serverMuteReason = reason;
+            }));
+        }
 
         if (!IsTyping)
         {
@@ -306,6 +317,8 @@ public class ChatSystem : MonoBehaviour
             return;
         }
 
+        if (ChatBlocked()) return;
+
         if (message == lastMessage && Time.unscaledTime - lastMessageTime < 10f)
         {
             Info("Please do not repeat the same message.");
@@ -375,7 +388,20 @@ public class ChatSystem : MonoBehaviour
     // ---------------- Reportes ----------------
     private struct Said { public string who, text; public bool whisper; public float time; }
     private static readonly List<Said> recent = new List<Said>();
+    private float nextStatusCheck;
+    private bool serverMuted; private System.DateTime serverMutedUntil; private string serverMuteReason = "";
     private float lastReport = -100f;
+
+    /// <summary>true si el servidor tiene a esta cuenta silenciada (y avisa por que).</summary>
+    private bool ChatBlocked()
+    {
+        if (!serverMuted) return false;
+        if (serverMutedUntil != System.DateTime.MaxValue && serverMutedUntil <= System.DateTime.UtcNow) { serverMuted = false; return false; }
+        string when = serverMutedUntil == System.DateTime.MaxValue ? "until further notice"
+            : "until " + serverMutedUntil.ToString("yyyy-MM-dd HH:mm") + " UTC";
+        Info("You are muted from chat " + when + (string.IsNullOrEmpty(serverMuteReason) ? "." : ". Reason: " + serverMuteReason));
+        return true;
+    }
     private string lastMessage = ""; private float lastMessageTime = -100f;
 
     private static void Remember(string who, string text, bool whisper)
@@ -569,6 +595,7 @@ public class ChatSystem : MonoBehaviour
         if (me == null) return;
         if (target == me) { Info("You cannot whisper yourself."); return; }
         if (message.Length == 0) { Info("Use: /w Name message"); return; }
+        if (ChatBlocked()) return;
         if (!RateOk()) return;
 
         string targetName = Clean(target.ChatName());
