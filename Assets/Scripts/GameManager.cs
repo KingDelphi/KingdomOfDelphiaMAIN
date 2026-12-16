@@ -238,10 +238,7 @@ public class GameManager : MonoBehaviour
             RestorePendingBags();
         }
 
-        if (Input.GetKeyDown(KeyCode.V))
-        {
-            ToggleInventory();
-        }
+        // La tecla V ya no abre el inventario (se abre con B desde otro script)
     }
 
     public void ToggleInventory()
