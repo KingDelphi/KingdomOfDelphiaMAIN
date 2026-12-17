@@ -49,8 +49,22 @@ public class MonsterAttack : MonoBehaviour
 
     }
 
+    private float nextFindTime;
+
+    // Busca de nuevo a TU heroe si se perdio, se desactivo (cambio de personaje) o cada medio segundo
+    private void ResolvePlayer()
+    {
+        if (playerCharacter == null || !playerCharacter.activeInHierarchy || Time.time >= nextFindTime)
+        {
+            nextFindTime = Time.time + 0.5f;
+            Transform hero = LocalHero.Get();
+            if (hero != null) playerCharacter = hero.gameObject;
+        }
+    }
+
     private void Update()
 {
+    ResolvePlayer();
     if (!isAttacking && playerCharacter != null)
     {
         Player player = playerCharacter.GetComponent<Player>();
