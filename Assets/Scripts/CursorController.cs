@@ -38,7 +38,7 @@ public class CursorController : MonoBehaviour
 
     private Vector3 GetPlayerPosition()
     {
-        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
-        return playerObject != null ? playerObject.transform.position : Vector3.zero;
+        Transform hero = LocalHero.Get();
+        return hero != null ? hero.position : Vector3.zero;
     }
 }

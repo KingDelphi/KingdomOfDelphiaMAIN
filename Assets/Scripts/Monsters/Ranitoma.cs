@@ -12,6 +12,7 @@ public class Ranitoma : MonoBehaviour
     public GameObject disappearanceEffect; // Objeto de efecto de desaparición (debe contener una animación)
 
     private Transform playerTransform;
+    private float nextHeroCheck;
     private Vector3 spawnPoint;
     private bool isFollowingPlayer;
     private bool isMoving;
@@ -24,7 +25,7 @@ public class Ranitoma : MonoBehaviour
     private void Start()
     {
         textMeshPro = GetComponentInChildren<TextMeshPro>();
-        playerTransform = GameObject.FindGameObjectWithTag("Player").transform;
+        playerTransform = LocalHero.Get();
         spawnPoint = transform.position;
         isFollowingPlayer = false;
         isMoving = true;
@@ -33,6 +34,15 @@ public class Ranitoma : MonoBehaviour
     private void Update()
     {
         // Actualiza el nombre del monstruo en el TextMeshPro
+        // Sigue siempre a TU heroe, aunque cambies de personaje o se pierda la referencia
+        if (playerTransform == null || !playerTransform.gameObject.activeInHierarchy || Time.time >= nextHeroCheck)
+        {
+            nextHeroCheck = Time.time + 0.5f;
+            Transform hero = LocalHero.Get();
+            if (hero != null) playerTransform = hero;
+        }
+        if (playerTransform == null) return;
+
         textMeshPro.text = monsterName;
         
         float distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);

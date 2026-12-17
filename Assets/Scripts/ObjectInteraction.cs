@@ -62,7 +62,9 @@ public class ObjectInteraction : MonoBehaviour
     private Collider2D[] GetCollidersInTouch()
     {
         // Obtener todos los colliders del personaje
-        Collider2D[] playerColliders = GameObject.FindGameObjectWithTag("Player").GetComponents<Collider2D>();
+        Transform hero = LocalHero.Get();
+        if (hero == null) return new Collider2D[0];
+        Collider2D[] playerColliders = hero.GetComponents<Collider2D>();
 
         // Obtener todos los colliders del objeto
         Collider2D[] objectColliders = GetComponents<Collider2D>();
