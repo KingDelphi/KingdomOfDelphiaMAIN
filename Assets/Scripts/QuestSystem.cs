@@ -197,14 +197,12 @@ public class QuestSystem : MonoBehaviour, ISaveable
     public void FirstQuestKillCountMessage()
     {
         // Verificar si se ha completado la primera tarea de los enemigos
+            // El progreso se ve en el panel de misiones (J): ya no se escribe en el chat en cada muerte
             if (firstQuestActive && yitopoCount >= 12 && yotepoCount >= 8 && ranitomaCount >= 10 && ranotemaCount >= 6)
             {
-                ChatSystem.Info("You have killed 12 Yitopo, 8 Yotepo, 10 Ranitoma & 6 Ranotema. If you have all the ingredients, go talk to Tio Juancho.");
+                if (!firstQuestKillFinished)
+                    ChatSystem.Info("You have defeated all the monsters Tio Juancho asked for. Go talk to him.");
                 firstQuestKillFinished = true;
-            }
-            else
-            {
-                ChatSystem.Info("You have killed " + yitopoCount + "/12 Yitopo, " + yotepoCount + "/8 Yotepo, " + ranitomaCount + "/10 Ranitoma & " + ranotemaCount + "/6 Ranotema.");
             }
     }
 
@@ -213,7 +211,8 @@ public class QuestSystem : MonoBehaviour, ISaveable
         // Verificar si se ha completado la primera tarea de los enemigos
             if (secondQuestActive && tioJuaneteCount >= 1)
             {
-                ChatSystem.Info("You have defeated Tio Juanete. Go talk to Tio Juancho.");
+                if (!secondQuestKillFinished)
+                    ChatSystem.Info("You have defeated Tio Juanete. Go talk to Tio Juancho.");
                 secondQuestKillFinished = true;
             }
     }
@@ -252,12 +251,9 @@ public class QuestSystem : MonoBehaviour, ISaveable
         // Verificar si se ha completado la primera tarea de los elementos recogidos
             if (firstQuestActive && chickenLegCount >= 20 && porkHamCount >= 12 && baconCount >= 6 && honeyInfusedBaconCount >= 2)
             {
-                ChatSystem.Info("You have collected 20 Chicken Legs, 12 Pork Hams, 6 Bacons & 2 Honey-Infused Bacons. If you have killed all the monster, go talk to Tio Juancho.");
+                if (!firstQuestItemFinished)
+                    ChatSystem.Info("You have collected all the food Tio Juancho asked for. Go talk to him.");
                 firstQuestItemFinished = true;
-            }
-            else
-            {
-                ChatSystem.Info("You have collected " + chickenLegCount + "/20 Chicken Legs, " + porkHamCount + "/12 Pork Hams, " + baconCount + "/6 Bacons & " + honeyInfusedBaconCount + "/2 Honey-Infused Bacon.");
             }
     }
 
