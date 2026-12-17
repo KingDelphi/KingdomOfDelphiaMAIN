@@ -21,6 +21,16 @@ public class ChatSystem : MonoBehaviour
     private const int HistoryLimit = 100;
     private const int VisibleLines = 8;
     private const float IdleVisibleSeconds = 12f; // sin escribir, los mensajes se ocultan después de este rato
+    private const float ImportantVisibleSeconds = 30f; // NPCs, misiones y avisos duran más
+    private const int AlwaysVisibleLines = 5;          // con "siempre visible", cuantas lineas se quedan en pantalla
+
+    /// <summary>true: las ultimas lineas siempre se ven (aunque el chat este cerrado). Se cambia en Settings.</summary>
+    public static bool AlwaysShowLog
+    {
+        get { RefreshSettings(); return alwaysShow; }
+        set { alwaysShow = value; SaveSettings(); if (instance != null) instance.dirty = true; }
+    }
+    private static bool alwaysShow = true;
 
     private static ChatSystem instance;
 
@@ -28,6 +38,7 @@ public class ChatSystem : MonoBehaviour
     {
         public string text;
         public float time;
+        public bool important;
     }
 
     private readonly List<Line> lines = new List<Line>();
@@ -42,6 +53,7 @@ public class ChatSystem : MonoBehaviour
     private GameObject canvasObject;
     private GameObject panel;
     private Image panelBackground;
+    private CanvasGroup panelGroup;
     private TMP_Text logText;
     private GameObject inputObject;
     private TMP_InputField field;
@@ -75,30 +87,30 @@ public class ChatSystem : MonoBehaviour
     /// <summary>Un NPC habla. Sale en amarillo con su nombre.</summary>
     public static void Npc(string npcName, string text)
     {
-        AddLine("<color=#FFD54F><b>" + npcName + ":</b></color> " + text);
+        AddLine("<color=#FFD54F><b>" + npcName + ":</b></color> " + text, true);
     }
 
     /// <summary>Aviso del juego (recompensas, misiones...). Sale en gris azulado.</summary>
     public static void Info(string text)
     {
-        AddLine("<color=#9FC5E8>" + text + "</color>");
+        AddLine("<color=#9FC5E8>" + text + "</color>", true);
     }
 
     /// <summary>Respuesta privada de un NPC (solo la ve este jugador).</summary>
     public static void NpcWhisper(string npcName, string text)
     {
-        AddLine("<color=#E1A6FF>From <b>" + npcName + "</b>:</color> " + text);
+        AddLine("<color=#E1A6FF>From <b>" + npcName + "</b>:</color> " + text, true);
     }
 
     /// <summary>Lo que el jugador le dice a un NPC (solo lo ve este jugador).</summary>
     public static void ToNpc(string npcName, string text)
     {
-        AddLine("<color=#B39DDB>To <b>" + npcName + "</b>:</color> " + text);
+        AddLine("<color=#B39DDB>To <b>" + npcName + "</b>:</color> " + text, true);
     }
 
     public static void NpcThinking(string npcName)
     {
-        AddLine("<color=#9E9E9E><i>" + npcName + " is thinking...</i></color>");
+        AddLine("<color=#9E9E9E><i>" + npcName + " is thinking...</i></color>", true);
     }
 
     /// <summary>La llama Player.RpcChatWhisper en TODOS los clientes; solo la ve el destinatario.</summary>
@@ -119,7 +131,7 @@ public class ChatSystem : MonoBehaviour
         if (filterOn) message = ChatFilter.Mask(message);
 
         lastWhisperFrom = name;
-        AddLine("<color=#E1A6FF>From <b>" + name + "</b>:</color> " + message);
+        AddLine("<color=#E1A6FF>From <b>" + name + "</b>:</color> " + message, true);
     }
 
     /// <summary>La llama Player.RpcChatSay en TODOS los clientes cuando un héroe habla.</summary>
@@ -142,13 +154,14 @@ public class ChatSystem : MonoBehaviour
         ChatBubble.Show(sender, message);
     }
 
-    private static void AddLine(string text)
+    private static void AddLine(string text, bool important = false)
     {
         if (instance == null) return;
 
         Line line;
         line.text = text;
         line.time = Time.unscaledTime;
+        line.important = important;
         instance.lines.Add(line);
         if (instance.lines.Count > HistoryLimit) instance.lines.RemoveAt(0);
         instance.dirty = true;
@@ -385,6 +398,7 @@ public class ChatSystem : MonoBehaviour
             string suffix = AccountSuffix();
             settingsAccount = suffix;
             filterOn = PlayerPrefs.GetInt("ChatFilter" + suffix, PlayerPrefs.GetInt("ChatFilter", 1)) == 1;
+            alwaysShow = PlayerPrefs.GetInt("ChatAlwaysShow" + suffix, 1) == 1;
             muted.Clear();
             foreach (string n in PlayerPrefs.GetString("ChatMuted" + suffix, PlayerPrefs.GetString("ChatMuted", "")).Split('|'))
                 if (n.Length > 0) muted.Add(n);
@@ -398,6 +412,7 @@ public class ChatSystem : MonoBehaviour
         {
             string suffix = AccountSuffix();
             CloudPrefs.SetInt("ChatFilter" + suffix, filterOn ? 1 : 0);
+            CloudPrefs.SetInt("ChatAlwaysShow" + suffix, alwaysShow ? 1 : 0);
             CloudPrefs.SetString("ChatMuted" + suffix, string.Join("|", new List<string>(muted).ToArray()));
             PlayerPrefs.Save();
         }
@@ -598,6 +613,15 @@ public class ChatSystem : MonoBehaviour
                 Info("Language filter " + (filterOn ? "ON" : "OFF") + ".");
                 break;
             }
+            case "/chatlog":
+            {
+                string a = args.ToLowerInvariant();
+                if (a == "on") AlwaysShowLog = true;
+                else if (a == "off") AlwaysShowLog = false;
+                else { Info("Recent messages on screen are " + (AlwaysShowLog ? "ON" : "OFF") + ". Use: /chatlog on  or  /chatlog off"); break; }
+                Info("Recent messages on screen " + (AlwaysShowLog ? "ON" : "OFF") + ".");
+                break;
+            }
             case "/help":
             {
                 Info("/w Name message - private message");
@@ -606,6 +630,7 @@ public class ChatSystem : MonoBehaviour
                 Info("/report Name reason - report a player");
                 Info("/bye - stop talking to an NPC");
                 Info("/filter on|off - hide bad words");
+                Info("/chatlog on|off - show the last messages on screen without opening the chat");
                 break;
             }
             default:
@@ -623,7 +648,7 @@ public class ChatSystem : MonoBehaviour
         if (!RateOk()) return;
 
         string targetName = Clean(target.ChatName());
-        AddLine("<color=#E1A6FF>To <b>" + targetName + "</b>:</color> " + message);
+        AddLine("<color=#E1A6FF>To <b>" + targetName + "</b>:</color> " + message, true);
 
         if (me.Object != null && me.Object.Id.IsValid && me.HasStateAuthority) me.RpcChatWhisper(targetName, message);
     }
@@ -639,15 +664,25 @@ public class ChatSystem : MonoBehaviour
 
         float now = Time.unscaledTime;
         List<string> visible = new List<string>();
-        for (int i = lines.Count - 1; i >= 0 && visible.Count < VisibleLines; i--)
+        bool always = alwaysShow;
+        int maxLines = (!IsTyping && always) ? AlwaysVisibleLines : VisibleLines;
+        for (int i = lines.Count - 1; i >= 0 && visible.Count < maxLines; i--)
         {
-            if (!IsTyping && now - lines[i].time > IdleVisibleSeconds) break;
+            if (!IsTyping && !always)
+            {
+                // Sin "siempre visible": los mensajes normales se van pronto; NPCs, misiones y avisos duran mas
+                float limit = lines[i].important ? ImportantVisibleSeconds : IdleVisibleSeconds;
+                if (now - lines[i].time > limit) break;
+            }
             visible.Add(lines[i].text);
         }
         visible.Reverse();
 
         logText.text = string.Join("\n", visible.ToArray());
         panelBackground.color = new Color(0f, 0f, 0f, IsTyping ? 0.55f : 0f);
+
+        // Con el chat cerrado el texto se ve pero NO bloquea los clics del juego
+        if (panelGroup != null) panelGroup.blocksRaycasts = IsTyping;
     }
 
     // ------------------------------------------------------------------
@@ -690,6 +725,8 @@ public class ChatSystem : MonoBehaviour
         panelBackground = panel.GetComponent<Image>();
         panelBackground.color = new Color(0f, 0f, 0f, 0f);
         panelBackground.raycastTarget = false; // los clics pasan a través del chat
+        panelGroup = panel.AddComponent<CanvasGroup>();
+        panelGroup.blocksRaycasts = false;
 
         // Zona de mensajes (recorta lo que se sale por arriba)
         GameObject logArea = new GameObject("Log", typeof(RectTransform), typeof(RectMask2D));

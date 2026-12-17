@@ -9,7 +9,8 @@ public class SettingsPanel : MonoBehaviour
     private static SettingsPanel instance;
 
     private GameObject canvasObject;
-    private Image esButton, enButton;
+    private Image esButton, enButton, chatButton;
+    private TextMeshProUGUI chatButtonText;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Boot()
@@ -45,6 +46,12 @@ public class SettingsPanel : MonoBehaviour
         Color on = new Color(0.25f, 0.5f, 0.9f, 1f), off = new Color(0.25f, 0.25f, 0.3f, 1f);
         esButton.color = es ? on : off;
         enButton.color = es ? off : on;
+        if (chatButton != null)
+        {
+            bool always = ChatSystem.AlwaysShowLog;
+            chatButton.color = always ? on : off;
+            if (chatButtonText != null) chatButtonText.text = "Show recent messages: " + (always ? "ON" : "OFF");
+        }
     }
 
     private static TextMeshProUGUI Label(Transform parent, string text, float size, Vector2 pos, Vector2 sd, TextAlignmentOptions a)
@@ -83,7 +90,7 @@ public class SettingsPanel : MonoBehaviour
         panel.transform.SetParent(canvasObject.transform, false);
         RectTransform prt = panel.GetComponent<RectTransform>();
         prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
-        prt.sizeDelta = new Vector2(620f, 340f);
+        prt.sizeDelta = new Vector2(620f, 440f);
         panel.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.08f, 0.94f);
 
         Label(panel.transform, "<b>Settings</b>", 32, new Vector2(0f, 130f), new Vector2(500f, 50f), TextAlignmentOptions.Center);
@@ -92,6 +99,9 @@ public class SettingsPanel : MonoBehaviour
         esButton = Button(panel.transform, "Español", new Vector2(-130f, -10f), new Vector2(220f, 70f), Color.gray, () => { GameLanguage.Set("es"); Paint(); });
         enButton = Button(panel.transform, "English", new Vector2(130f, -10f), new Vector2(220f, 70f), Color.gray, () => { GameLanguage.Set("en"); Paint(); });
         Label(panel.transform, "NPCs will answer in this language.", 20, new Vector2(0f, -85f), new Vector2(560f, 36f), TextAlignmentOptions.Center);
+
+        chatButton = Button(panel.transform, "Show recent messages", new Vector2(0f, -155f), new Vector2(460f, 60f), Color.gray, () => { ChatSystem.AlwaysShowLog = !ChatSystem.AlwaysShowLog; Paint(); });
+        chatButtonText = chatButton.GetComponentInChildren<TextMeshProUGUI>();
 
         GameObject close = new GameObject("Close", typeof(RectTransform), typeof(Image), typeof(UnityEngine.UI.Button));
         close.transform.SetParent(panel.transform, false);
