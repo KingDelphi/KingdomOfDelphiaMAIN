@@ -287,6 +287,21 @@ public static class NpcQuests
         QuestClaimApi.Apply(res);
         ChatSystem.Info("Quest completed: " + q.title);
         Persist();
+
+        // Si este NPC tiene otra mision, la ofrece de una vez (sin tener que hablarle otra vez)
+        Entry nextEntry;
+        Quest next = CurrentFor(npc, out nextEntry);
+        if (next != null && (nextEntry == null || nextEntry.status == 0))
+        {
+            yield return new WaitForSeconds(1.2f); // para que se lea primero la recompensa
+            nextEntry = GetEntry(next, true);
+            if (nextEntry != null && nextEntry.status == 0)
+            {
+                nextEntry.status = 1; Persist();
+                ChatSystem.Npc(npc, next.offer);
+                ChatSystem.Info("New quest: " + next.title);
+            }
+        }
     }
 
     public static void FillCompleted(List<string> titles)
