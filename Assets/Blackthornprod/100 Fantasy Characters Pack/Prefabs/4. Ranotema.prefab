@@ -514,7 +514,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Honey-Infused Bacon
     rarity: 1
-    dropProbability: 0.05
+    dropProbability: 0.12
     minQuantity: 1
     maxQuantity: 1
     hp: 0

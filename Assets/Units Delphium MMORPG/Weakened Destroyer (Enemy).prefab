@@ -17662,7 +17662,6 @@ MonoBehaviour:
   disappearanceEffect: {fileID: 4052147887382748316, guid: a3ed7b637f70445e4b149619403abbad, type: 3}
   stoppingDistance: 1.5
   monsterName: Weakened Destroyer
-  attackStateName: SlashMelee1H
 --- !u!114 &2569219927845726518
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17701,7 +17700,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Helmet
     rarity: 2
-    dropProbability: 0.03
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -17723,7 +17722,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Armor
     rarity: 2
-    dropProbability: 0.03
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -17745,7 +17744,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Legs
     rarity: 2
-    dropProbability: 0.03
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -17767,7 +17766,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Shield
     rarity: 2
-    dropProbability: 0.03
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -17789,7 +17788,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Ring
     rarity: 2
-    dropProbability: 0.03
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -17811,7 +17810,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Amulet
     rarity: 2
-    dropProbability: 0.03
+    dropProbability: 0.035
     minQuantity: 1
     maxQuantity: 1
     hp: 10
@@ -17833,7 +17832,7 @@ MonoBehaviour:
   - rarityColor: {r: 0.5, g: 0.5, b: 0.5, a: 0}
     itemName: Great Backpack
     rarity: 3
-    dropProbability: 0.02
+    dropProbability: 0.025
     minQuantity: 1
     maxQuantity: 1
     hp: 0

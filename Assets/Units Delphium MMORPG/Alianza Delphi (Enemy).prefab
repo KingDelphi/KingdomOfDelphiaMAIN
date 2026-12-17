@@ -8596,7 +8596,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Helmet
     rarity: 2
-    dropProbability: 0.035
+    dropProbability: 0.04
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -8618,7 +8618,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Armor
     rarity: 2
-    dropProbability: 0.035
+    dropProbability: 0.04
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -8640,7 +8640,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Legs
     rarity: 2
-    dropProbability: 0.035
+    dropProbability: 0.04
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -8662,7 +8662,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Shield
     rarity: 2
-    dropProbability: 0.035
+    dropProbability: 0.04
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -8684,7 +8684,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Ring
     rarity: 2
-    dropProbability: 0.035
+    dropProbability: 0.04
     minQuantity: 1
     maxQuantity: 1
     hp: 0
@@ -8706,7 +8706,7 @@ MonoBehaviour:
   - rarityColor: {r: 0, g: 0, b: 0, a: 0}
     itemName: Brass Amulet
     rarity: 2
-    dropProbability: 0.035
+    dropProbability: 0.04
     minQuantity: 1
     maxQuantity: 1
     hp: 10
@@ -8728,7 +8728,7 @@ MonoBehaviour:
   - rarityColor: {r: 0.5, g: 0.5, b: 0.5, a: 0}
     itemName: Great Backpack
     rarity: 3
-    dropProbability: 0.025
+    dropProbability: 0.03
     minQuantity: 1
     maxQuantity: 1
     hp: 0
