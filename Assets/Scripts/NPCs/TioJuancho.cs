@@ -60,11 +60,19 @@ public class TioJuancho : MonoBehaviour
     }
 
     private void OnMouseDown()
-{
-    if (gameObject.name == "Tio Juancho (NPC)")
     {
+        if (gameObject.name != "Tio Juancho (NPC)") return;
         Debug.Log("NPC clicked!");
 
+        // La primera vez (regalo inicial) habla directo. Despues sale el menu Talk / Shop.
+        QuestSystem q = LocalQuests();
+        if (q != null && q.zeroQuestFinished) TioJuanchoShopPanel.ShowMenu(Talk);
+        else Talk();
+    }
+
+    // Lo que hacia antes el clic: dialogo y misiones
+    private void Talk()
+    {
         // Verificar si se ha asignado la tarea y si el jugador ha completado el primer diálogo
         if (!taskAssigned && !firstClick)
         {
@@ -86,7 +94,6 @@ public class TioJuancho : MonoBehaviour
             StartDialog();
         }
     }
-}
 
     // Comida que Tio Juancho pide en la primera mision (se la queda)
     private static readonly string[] FoodNames = { "Chicken Leg", "Pork Ham", "Bacon", "Honey-Infused Bacon" };
@@ -149,44 +156,12 @@ public class TioJuancho : MonoBehaviour
         }
     }
 
-    public void Update() {
-        if(TypingGate.KeyDown(KeyCode.R)) {
-         OpenShop();
-        }
-        
-    }
+    // La tienda ya no se abre con la tecla R: se abre desde el menu al hacer clic en Tio Juancho (Shop)
+
     // Lógica de la tienda
     public void OpenShop()
     {
-        
-        // Abrir o cerrar la tienda según su estado actual
-        shopOpen = !shopOpen;
-
-        if (shopOpen)
-        {   
-            // Mostrar los productos disponibles en la tienda
-            Debug.Log("Welcome to my shop! Here are my products:");
-
-            if (itemPrices != null && itemPrices.Count > 0) // Verificar si el diccionario no es nulo y contiene elementos
-            {
-                foreach (KeyValuePair<GearItem, int> item in itemPrices)
-                {
-                    GearItem gearItem = item.Key;
-                    int itemPrice = item.Value;
-
-                    Debug.Log(gearItem.itemName + " (" + itemPrice + " Gold)");
-                }
-            }
-            else
-            {
-                Debug.Log("No items available in the shop.");
-            }
-        }
-        else
-        {
-            // Cerrar la tienda
-            Debug.Log("Thanks for your visit! Come back soon.");
-        }
+        TioJuanchoShopPanel.Open();
     }
 
     public void BuyItem(GearItem gearItem)

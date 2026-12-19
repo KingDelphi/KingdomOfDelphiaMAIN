@@ -36,6 +36,7 @@ public class GameNotice : MonoBehaviour
     private static GameNotice instance;
     private RectTransform stack;
     private TextMeshProUGUI capacityText;
+    private TextMeshProUGUI goldText;
     private readonly List<GameObject> toasts = new List<GameObject>();
     private readonly Dictionary<string, float> lastShown = new Dictionary<string, float>();
 
@@ -82,6 +83,21 @@ public class GameNotice : MonoBehaviour
         instance.capacityText.color = Color.white;
         instance.capacityText.raycastTarget = false;
         instance.capacityText.text = "";
+
+        // Oro del heroe: justo arriba de la linea de Capacity
+        var goldObject = new GameObject("Gold", typeof(RectTransform));
+        goldObject.transform.SetParent(root.transform, false);
+        RectTransform goldRect = goldObject.GetComponent<RectTransform>();
+        goldRect.anchorMin = goldRect.anchorMax = new Vector2(0.01f, 0.03f);
+        goldRect.pivot = new Vector2(0f, 0.5f);
+        goldRect.anchoredPosition = new Vector2(0f, 36f);
+        goldRect.sizeDelta = new Vector2(520f, 40f);
+        instance.goldText = goldObject.AddComponent<TextMeshProUGUI>();
+        instance.goldText.fontSize = 22;
+        instance.goldText.alignment = TextAlignmentOptions.Left;
+        instance.goldText.color = new Color(1f, 0.85f, 0.35f, 1f);
+        instance.goldText.raycastTarget = false;
+        instance.goldText.text = "";
         return instance;
     }
 
@@ -104,6 +120,13 @@ public class GameNotice : MonoBehaviour
     {
         GameNotice g = Get();
         if (g.capacityText.text != line) g.capacityText.text = line;
+    }
+
+    /// <summary>Linea fija del oro, arriba de la de Capacity.</summary>
+    public static void SetGoldLine(string line)
+    {
+        GameNotice g = Get();
+        if (g.goldText.text != line) g.goldText.text = line;
     }
 
     private static Color AccentFor(NoticeType type)
