@@ -94,7 +94,7 @@ public class FoodSystem : MonoBehaviour
     // Boton de comida: verde mientras el heroe local come, y vuelve a su color normal al terminar
     void PaintFoodButton()
     {
-        if (player == null || LocalHero.Get() != player) return;
+        if (player == null || LocalHero.Get() != player.transform) return;
 
         FoodButton fb = FindFirstObjectByType<FoodButton>(FindObjectsInactive.Include);
         if (fb == null) return;

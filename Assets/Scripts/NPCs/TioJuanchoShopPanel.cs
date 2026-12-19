@@ -76,7 +76,8 @@ public class TioJuanchoShopPanel : MonoBehaviour
         if (changed)
         {
             changed = false;
-            Player p = LocalHero.Get();
+            Transform hero = LocalHero.Get();
+            Player p = hero != null ? hero.GetComponent<Player>() : null;
             if (p != null && p.Object != null && p.Object.Id.IsValid && p.HasStateAuthority) p.SaveNow();
         }
     }
@@ -84,7 +85,8 @@ public class TioJuanchoShopPanel : MonoBehaviour
     // ---------------- Inventario ----------------
     static PlayerInventory Inv()
     {
-        Player p = LocalHero.Get();
+        Transform hero = LocalHero.Get();
+        Player p = hero != null ? hero.GetComponent<Player>() : null;
         PlayerInventory inv = p != null ? p.GetComponent<PlayerInventory>() : null;
         if (inv == null && GameManager.Instance != null) inv = GameManager.Instance.GetPlayerInventory();
         return inv;

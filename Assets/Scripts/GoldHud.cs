@@ -19,7 +19,8 @@ public class GoldHud : MonoBehaviour
         if (Time.unscaledTime < next) return;
         next = Time.unscaledTime + 0.25f;
 
-        Player p = LocalHero.Get();
+        Transform hero = LocalHero.Get();
+        Player p = hero != null ? hero.GetComponent<Player>() : null;
         PlayerInventory inv = p != null ? p.GetComponent<PlayerInventory>() : null;
         if (inv == null)
         {
