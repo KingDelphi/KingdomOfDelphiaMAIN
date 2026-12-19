@@ -200,10 +200,17 @@ public class QuestSystem : MonoBehaviour, ISaveable
             // El progreso se ve en el panel de misiones (J): ya no se escribe en el chat en cada muerte
             if (firstQuestActive && yitopoCount >= 12 && yotepoCount >= 8 && ranitomaCount >= 10 && ranotemaCount >= 6)
             {
-                if (!firstQuestKillFinished)
-                    ChatSystem.Info("You have defeated all the monsters Tio Juancho asked for. Go talk to him.");
+                bool wasDone = firstQuestKillFinished && firstQuestItemFinished;
                 firstQuestKillFinished = true;
+                AnnounceFirstQuestDone(wasDone);
             }
+    }
+
+    // Un solo aviso, cuando ya estan los monstruos Y la comida
+    private void AnnounceFirstQuestDone(bool wasDone)
+    {
+        if (!wasDone && firstQuestKillFinished && firstQuestItemFinished)
+            ChatSystem.Info("You have everything Tio Juancho asked for. Go talk to him.");
     }
 
     public void SecondQuestKillCountMessage()
@@ -251,9 +258,9 @@ public class QuestSystem : MonoBehaviour, ISaveable
         // Verificar si se ha completado la primera tarea de los elementos recogidos
             if (firstQuestActive && chickenLegCount >= 20 && porkHamCount >= 12 && baconCount >= 6 && honeyInfusedBaconCount >= 2)
             {
-                if (!firstQuestItemFinished)
-                    ChatSystem.Info("You have collected all the food Tio Juancho asked for. Go talk to him.");
+                bool wasDone = firstQuestKillFinished && firstQuestItemFinished;
                 firstQuestItemFinished = true;
+                AnnounceFirstQuestDone(wasDone);
             }
     }
 
